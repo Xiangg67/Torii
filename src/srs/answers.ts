@@ -113,3 +113,26 @@ export function checkKanjiReading(input: string, kanji: Pick<KanjiEntry, "on" | 
   if (!kind) return { result: "wrong" };
   return { result: "other-reading", kind, sameKind: kind === kanji.mainReading.kind };
 }
+
+// ---------- Grammar ----------
+
+/**
+ * Spelling-blind kana for comparing grammar answers: particles は, へ and を
+ * sound like わ, え and お, and Learners type them either way.
+ */
+function soundOf(kana: string): string {
+  return kana.replace(/[\s、。！？!?,.・ー〜~]/g, "").replace(/は/g, "わ").replace(/へ/g, "え").replace(/を/g, "お");
+}
+
+/**
+ * A typed answer for a Grammar Card's blank: romaji or kana for the missing
+ * words, or the words as written (with an IME). `written` is the answer as it
+ * appears in the sentence; `kana` its reading.
+ */
+export function checkGrammar(input: string, answer: { written: string; kana: string }): boolean {
+  const typed = input.normalize("NFKC").replace(/\s/g, "");
+  if (!typed) return false;
+  if (typed === answer.written.normalize("NFKC")) return true;
+  const kana = normalizeReading(typed);
+  return kana !== "" && soundOf(kana) === soundOf(toHiragana(answer.kana));
+}

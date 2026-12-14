@@ -45,6 +45,14 @@ export const contentAttributions: Attribution[] = [
     usedFor: "The parts each kanji is made of",
   },
   {
+    name: "Tatoeba",
+    author: "Tatoeba contributors (each sentence links to its page and names its contributors)",
+    url: "https://tatoeba.org",
+    licence: "CC BY 2.0 FR",
+    licenceUrl: "https://creativecommons.org/licenses/by/2.0/fr/",
+    usedFor: "Example Sentences and their English translations (text only)",
+  },
+  {
     name: "JLPT word and kanji lists",
     author: "Jonathan Waller (originally published at tanos.co.uk)",
     url: "https://web.archive.org/web/2024/http://www.tanos.co.uk/jlpt/",
@@ -67,6 +75,14 @@ export const contentAttributions: Attribution[] = [
     licence: "MIT",
     licenceUrl: "https://github.com/davidluzgouveia/kanji-data/blob/master/LICENSE",
     usedFor: "Waller's kanji lists (JLPT Level field only)",
+  },
+  {
+    name: "kuromoji.js",
+    author: "Takuya Asano and contributors",
+    url: "https://github.com/takuyaa/kuromoji.js",
+    licence: "Apache 2.0",
+    licenceUrl: "https://github.com/takuyaa/kuromoji.js/blob/master/LICENSE-2.0.txt",
+    usedFor: "Splitting Example Sentences into words, and their furigana, with its mecab-ipadic dictionary (© NAIST, see its NOTICE)",
   },
   {
     name: "ts-fsrs",

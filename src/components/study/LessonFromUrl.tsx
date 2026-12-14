@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
-import { fetchCardIndex, fetchKanji, fetchVocab } from "@/content/client";
+import { fetchCardIndex, fetchGrammar, fetchKanji, fetchVocab } from "@/content/client";
 import { jlptLevels } from "@/content/types";
 import { lessonHref, levelHref, nextLessonRef, parseLevel } from "@/study/lessonIndex";
-import { ITEMS_PER_LESSON, lessonId, type Lesson, type LessonSection } from "@/study/lessons";
+import { itemsPerLesson, lessonId, type Lesson, type LessonItem, type LessonSection } from "@/study/lessons";
 import { themes } from "@/themes/themes";
 import { LessonSession } from "./LessonSession";
 
@@ -29,8 +29,14 @@ export function LessonFromUrl({ section }: { section: LessonSection }) {
     if (!valid) return;
     let live = true;
     (async () => {
-      const [index, all] = await Promise.all([fetchCardIndex(), section === "vocab" ? fetchVocab(level) : fetchKanji(level)]);
-      const items = all.slice((number - 1) * ITEMS_PER_LESSON, number * ITEMS_PER_LESSON);
+      const load: Record<LessonSection, () => Promise<LessonItem[]>> = {
+        vocab: () => fetchVocab(level),
+        kanji: () => fetchKanji(level),
+        grammar: () => fetchGrammar(level),
+      };
+      const [index, all] = await Promise.all([fetchCardIndex(), load[section]()]);
+      const size = itemsPerLesson(section);
+      const items = all.slice((number - 1) * size, number * size);
       if (!live) return;
       if (!items.length) return setLoaded("missing");
       const next = nextLessonRef(index, section, level, number);

@@ -1,50 +1,89 @@
-/** Server-rendered pages shared by the Vocab and Kanji Sections. */
+/** Server-rendered pages shared by the Vocab, Kanji and Grammar Sections. */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { SectionPoster } from "@/components/SectionPoster";
-import { cardIndex, kanjiPage, kanjiWithPages, levelLabels } from "@/content/server";
+import { cardIndex, grammarList, grammarPoint, grammarSlugs, kanjiPage, kanjiWithPages, levelLabels } from "@/content/server";
 import { jlptLevels, type JlptLevel } from "@/content/types";
 import { pathLabel, pathStep } from "@/domain/recommendedPath";
 import { lessonHref, parseLevel } from "@/study/lessonIndex";
-import { ITEMS_PER_LESSON, type LessonSection } from "@/study/lessons";
+import { itemsPerLesson, type LessonSection } from "@/study/lessons";
 import { ThemeScope } from "@/themes/ThemeScope";
 import { themes } from "@/themes/themes";
 import { CardStages } from "./CardStages";
 import { Furigana } from "./Furigana";
+import { GrammarDetails, grammarHref } from "./GrammarDetails";
 import { headlineMeanings, KanjiDetails } from "./ItemDetails";
 import { LessonList } from "./LessonList";
 import { SectionOverview } from "./SectionOverview";
 import { StrokeDiagram, StrokePaths, StrokeSteps } from "./StrokeOrder";
 
 const itemCount = (section: LessonSection, level: JlptLevel) =>
-  section === "vocab" ? cardIndex.vocab[level].length : [...cardIndex.kanji[level]].length;
-const lessonCount = (section: LessonSection, level: JlptLevel) => Math.ceil(itemCount(section, level) / ITEMS_PER_LESSON);
-const sectionNoun = { vocab: "words", kanji: "kanji" } as const;
+  section === "vocab"
+    ? cardIndex.vocab[level].length
+    : section === "grammar"
+      ? cardIndex.grammar[level].length
+      : [...cardIndex.kanji[level]].length;
+const lessonCount = (section: LessonSection, level: JlptLevel) => Math.ceil(itemCount(section, level) / itemsPerLesson(section));
+const sectionNoun = { vocab: "words", kanji: "kanji", grammar: "Grammar Points" } as const;
+const orderNote = { vocab: "most common first", kanji: "most common first", grammar: "in teaching order" } as const;
 
 
 // ---------- Section landing ----------
 
 export function SectionLanding({ section }: { section: LessonSection }) {
+  // Grammar covers N5 for now; Levels without content aren't listed.
+  const levels = jlptLevels
+    .map((level) => ({ level, items: itemCount(section, level), lessons: lessonCount(section, level) }))
+    .filter((l) => l.items > 0);
   return (
     <ThemeScope theme={section}>
       <SectionPoster section={section} />
       <div className="mx-auto max-w-5xl border-t border-line px-4 py-8 sm:px-6">
-        <SectionOverview
-          section={section}
-          levels={jlptLevels.map((level) => ({ level, items: itemCount(section, level), lessons: lessonCount(section, level) }))}
-        />
+        <SectionOverview section={section} levels={levels} />
+        {section === "grammar" && (
+          <Suspense fallback={null}>
+            <GrammarIndex />
+          </Suspense>
+        )}
       </div>
     </ThemeScope>
   );
 }
 
+async function GrammarIndex() {
+  const points = await grammarList();
+  return (
+    <section aria-labelledby="all-grammar" className="mt-10">
+      <h2 id="all-grammar" className="text-[11px] font-medium tracking-poster text-ink-soft uppercase">
+        Every Grammar Point
+      </h2>
+      <p className="mt-1 text-sm text-ink-soft">
+        All {points.length} are Drafts: written by Torii and not yet checked by a qualified reviewer. Spot a mistake? Each page has a
+        &ldquo;Report a problem&rdquo; button. Grammar for N4 to N1 comes later.
+      </p>
+      <ol className="mt-3 grid gap-x-6 sm:grid-cols-2">
+        {points.map((g) => (
+          <li key={g.slug} className="border-b border-line">
+            <Link href={grammarHref(g)} className="flex items-baseline gap-3 py-2.5 hover:text-accent">
+              <span lang="ja" className="font-jp text-lg">
+                {g.title}
+              </span>
+              <span className="truncate text-sm text-ink-soft">{g.meaning}</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 // ---------- One JLPT Level's Lessons ----------
 
-export function levelParams() {
-  return jlptLevels.map((l) => ({ level: l.toLowerCase() }));
+export function levelParams(section: LessonSection) {
+  return jlptLevels.filter((l) => itemCount(section, l) > 0).map((l) => ({ level: l.toLowerCase() }));
 }
 
 export async function levelMetadata(section: LessonSection, params: Promise<{ level: string }>): Promise<Metadata> {
@@ -66,9 +105,11 @@ async function LevelContent({ section, params }: { section: LessonSection; param
   const level = parseLevel((await params).level);
   if (!level) notFound();
   const labels = await levelLabels(section, level);
-  const lessons = Array.from({ length: Math.ceil(labels.length / ITEMS_PER_LESSON) }, (_, n) => ({
+  if (!labels.length) notFound();
+  const size = itemsPerLesson(section);
+  const lessons = Array.from({ length: Math.ceil(labels.length / size) }, (_, n) => ({
     number: n + 1,
-    labels: labels.slice(n * ITEMS_PER_LESSON, (n + 1) * ITEMS_PER_LESSON),
+    labels: labels.slice(n * size, (n + 1) * size),
   }));
   const t = themes[section];
   const step = pathStep(section);
@@ -88,10 +129,10 @@ async function LevelContent({ section, params }: { section: LessonSection; param
         title={`${level} ${t.title}`}
       >
         <p className="mt-1 text-ink-soft">
-          {labels.length.toLocaleString()} {sectionNoun[section]} in {lessons.length} Lessons, most common first.
+          {labels.length.toLocaleString()} {sectionNoun[section]} in {lessons.length} Lessons, {orderNote[section]}.
         </p>
       </PageHeader>
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-0">
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 xl:px-0">
         <LessonList
           section={section}
           level={level}
@@ -141,7 +182,7 @@ async function KanjiContent({ params }: { params: Promise<{ char: string }> }) {
   const page = await kanjiPage(parseChar((await params).char));
   if (!page) notFound();
   const { kanji, strokes, words } = page;
-  const lesson = { section: "kanji" as const, level: kanji.level, number: Math.floor(kanji.rank / ITEMS_PER_LESSON) + 1 };
+  const lesson = { section: "kanji" as const, level: kanji.level, number: Math.floor(kanji.rank / itemsPerLesson("kanji")) + 1 };
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <p className="border-b border-line pb-2 text-[11px] font-medium tracking-poster text-ink-soft uppercase">
@@ -206,6 +247,56 @@ async function KanjiContent({ params }: { params: Promise<{ char: string }> }) {
             <p className="mt-3 text-sm text-ink-soft">No stroke order for this kanji yet.</p>
           )}
         </aside>
+      </div>
+    </div>
+  );
+}
+
+// ---------- A Grammar Point's page ----------
+
+export function grammarParams() {
+  return grammarSlugs.map((slug) => ({ slug }));
+}
+
+export async function grammarMetadata(params: Promise<{ slug: string }>): Promise<Metadata> {
+  const point = await grammarPoint((await params).slug);
+  if (!point) return {};
+  return {
+    title: `${point.title} (${point.meaning}) · Grammar`,
+    description: `${point.title}: ${point.meaning}. ${point.level} Japanese grammar: how it's built, what it means, and example sentences with translations.`,
+  };
+}
+
+export function GrammarPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <ThemeScope theme="grammar">
+      <Suspense fallback={null}>
+        <GrammarContent params={params} />
+      </Suspense>
+    </ThemeScope>
+  );
+}
+
+async function GrammarContent({ params }: { params: Promise<{ slug: string }> }) {
+  const point = await grammarPoint((await params).slug);
+  if (!point) notFound();
+  const lesson = { section: "grammar" as const, level: point.level, number: Math.floor(point.rank / itemsPerLesson("grammar")) + 1 };
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+      <p className="border-b border-line pb-2 text-[11px] font-medium tracking-poster text-ink-soft uppercase">
+        <Link href="/grammar" className="hover:text-ink">
+          Grammar <span lang="ja">{themes.grammar.titleJa}</span>
+        </Link>{" "}
+        ·{" "}
+        <Link href={lessonHref(lesson)} className="hover:text-ink">
+          {point.level} · Lesson {lesson.number}
+        </Link>
+      </p>
+      <div className="mt-6">
+        <GrammarDetails point={point} headingLevel={1} examples={point.examples.length} />
+        <div className="mt-6">
+          <CardStages cards={[{ label: "Grammar Card", id: point.cards.grammar }]} />
+        </div>
       </div>
     </div>
   );

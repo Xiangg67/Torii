@@ -20,7 +20,8 @@ export function PageHeader({
 }) {
   const t = themes[theme];
   return (
-    <header className={`mx-auto ${width} px-4 pt-6 sm:px-0`}>
+    // A wide header only loses its side padding once the window is wider than it.
+    <header className={`mx-auto ${width} px-4 pt-6 ${width === "max-w-5xl" ? "sm:px-6 xl:px-0" : "sm:px-0"}`}>
       <p className="border-b border-line pb-2 text-[11px] font-medium tracking-poster text-ink-soft uppercase">
         {eyebrow ?? (
           <>

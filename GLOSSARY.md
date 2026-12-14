@@ -35,7 +35,7 @@ _Avoid_: Grade, tier, difficulty
 ## Studying
 
 **Card**:
-One prompt a Learner is tested on, scheduled on its own: a kana's sound, a word's meaning, a word's reading, a kanji's meaning, a kanji's reading, or a Grammar Point. A word or kanji therefore has two Cards, so knowing its meaning never hides a weak reading. A word written (or usually written) in kana has only a meaning Card, because it has no kanji to read.
+One prompt a Learner is tested on, scheduled on its own: a kana's sound, a word's meaning, a word's reading, a kanji's meaning, a kanji's reading, or a Grammar Point. A word or kanji therefore has two Cards, so knowing its meaning never hides a weak reading. A word written (or usually written) in kana has only a meaning Card, because it has no kanji to read. A Grammar Point has one Card: an Example Sentence with the Grammar Point blanked out, answered by multiple choice until the Card is Familiar and typed after that.
 _Avoid_: Item, flashcard (as the general term), question
 
 **Deck**:
@@ -43,7 +43,7 @@ A set of kana Cards (Hiragana, Katakana, Dakuten, Combinations) that a Learner c
 _Avoid_: Kana lesson, set
 
 **Lesson**:
-A short session in the Vocab, Kanji or Grammar Section that introduces a few new Cards, which then join the Review Queue. A Vocab or Kanji Lesson covers five words or kanji of one JLPT Level, most common first: the Learner meets each one, then answers each new Card until it sticks. A Lesson only starts as many words or kanji as today's Daily New Limit allows; the rest wait for another Study Day.
+A short session in the Vocab, Kanji or Grammar Section that introduces a few new Cards, which then join the Review Queue. A Vocab or Kanji Lesson covers five words or kanji of one JLPT Level, most common first: the Learner meets each one, then answers each new Card until it sticks. A Grammar Lesson covers three Grammar Points in teaching order. A Lesson only starts as many words, kanji or Grammar Points as today's Daily New Limit allows; the rest wait for another Study Day.
 _Avoid_: Unit, chapter
 
 **Review**:

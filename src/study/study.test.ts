@@ -106,6 +106,7 @@ describe("lessons from the card index", () => {
     vocab: { N5: [1, 9, 2], N4: [5], N3: [], N2: [], N1: [] },
     kanaWords: [9],
     kanji: { N5: "日一", N4: "", N3: "", N2: "", N1: "" },
+    grammar: { N5: ["wa-topic", "desu"], N4: [], N3: [], N2: [], N1: [] },
   };
 
   it("matches the content files' Lessons and Cards", () => {

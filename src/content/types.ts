@@ -99,6 +99,52 @@ export interface KanjiEntry {
   cards: { meaning: CardId; reading: CardId };
 }
 
+// ---------- Grammar ----------
+
+/** A Tatoeba sentence (CC BY 2.0 FR) with one Grammar Point blanked out. */
+export interface ExampleSentence {
+  /** Tatoeba sentence ID of the Japanese sentence. */
+  id: number;
+  /** The sentence around the blank, with furigana over kanji. */
+  before: FuriganaSegment[];
+  answer: FuriganaSegment[];
+  after: FuriganaSegment[];
+  /** The blanked words in hiragana: what a typed answer must match. */
+  answerKana: string;
+  /** Wrong options for multiple choice, written like the answer. */
+  choices: string[];
+  en: string;
+  /** Tatoeba sentence ID of the English translation. */
+  enId: number;
+  /** Tatoeba usernames, for credit. */
+  author: string;
+  enAuthor: string;
+  /** The Japanese sentence's author says they're a native speaker. */
+  native: boolean;
+}
+
+export interface GrammarPoint {
+  /** "grammar:<slug>": also its single Card's ID. */
+  id: string;
+  slug: string;
+  level: JlptLevel;
+  /** Teaching order within its JLPT Level. */
+  rank: number;
+  /** e.g. "〜ています" */
+  title: string;
+  /** One line in English, e.g. "is doing; is in a state". */
+  meaning: string;
+  /** How it's built, one line per pattern, e.g. "Verb て-form + います". */
+  formation: string[];
+  /** Original Torii explanation, one paragraph per entry. */
+  explanation: string[];
+  notes: string[];
+  /** Draft until a qualified reviewer has checked it (ADR 0006). */
+  status: "draft" | "reviewed";
+  examples: ExampleSentence[];
+  cards: { grammar: CardId };
+}
+
 /** Stroke order from KanjiVG: public/content/strokes/<level>.json maps each kanji to one. */
 export interface StrokeOrder {
   /** SVG path data for each stroke, in writing order, in a 109×109 box. */
@@ -114,6 +160,8 @@ export interface CardIndex {
   kanaWords: number[];
   /** Kanji of each JLPT Level, as one string. */
   kanji: Record<JlptLevel, string>;
+  /** Grammar Point slugs of each JLPT Level, in teaching order. */
+  grammar: Record<JlptLevel, string[]>;
 }
 
 // ---------- Manifest ----------
@@ -124,6 +172,7 @@ export interface ContentManifest {
     kana: number;
     vocab: Record<JlptLevel, number>;
     kanji: Record<JlptLevel, number>;
+    grammar: Record<JlptLevel, number>;
     cards: number;
   };
   /** Short hashes of each source file used, so a rebuild can be traced. */

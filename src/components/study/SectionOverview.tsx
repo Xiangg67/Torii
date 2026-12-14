@@ -20,7 +20,7 @@ export interface LevelSummary {
 /** A Section's landing page below the poster: next Lesson, Review Queue, and progress per JLPT Level. */
 export function SectionOverview({ section, levels }: { section: LessonSection; levels: LevelSummary[] }) {
   const { data, updateSettings } = useStudyData();
-  const noun = section === "vocab" ? "words" : "kanji";
+  const noun = { vocab: "words", kanji: "kanji", grammar: "Grammar Points" }[section];
 
   const view = useMemo(() => {
     if (!data) return null;

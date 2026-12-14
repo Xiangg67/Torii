@@ -1,29 +1,38 @@
 /**
- * Lessons (GLOSSARY.md): a few words or kanji of one JLPT Level, in the
- * content's order (frequency). Each word or kanji brings up to two Cards, so a
- * Lesson of 5 introduces up to 10 new Cards: one day's Daily New Limit by default.
+ * Lessons (GLOSSARY.md): a few words, kanji or Grammar Points of one JLPT
+ * Level, in the content's order (frequency, or teaching order for grammar).
+ * Each word or kanji brings up to two Cards, so a Lesson of 5 introduces up
+ * to 10 new Cards: one day's Daily New Limit by default. A Grammar Point has
+ * one Card but more to read, so grammar Lessons hold 3.
  *
  * Lessons are cut from the content order, so a rebuild may move a word to
  * another Lesson. That's harmless: progress belongs to Cards, not Lessons.
  */
 import { cardSection } from "@/content/cardIds";
-import type { CardId, JlptLevel, KanjiEntry, VocabWord } from "@/content/types";
+import type { CardId, GrammarPoint, JlptLevel, KanjiEntry, VocabWord } from "@/content/types";
 import type { ReviewRecord, Settings } from "@/progress/types";
 import type { SrsState } from "@/srs/scheduler";
 import { stageOf } from "@/srs/stage";
 import type { StudyDay } from "@/srs/studyDay";
 
-export const ITEMS_PER_LESSON = 5;
+export type LessonSection = "vocab" | "kanji" | "grammar";
 
-export type LessonSection = "vocab" | "kanji";
-export type LessonItem = VocabWord | KanjiEntry;
-/** Anything with Cards: a word, a kanji, or a light reference to one. */
+export function itemsPerLesson(section: LessonSection): number {
+  return section === "grammar" ? 3 : 5;
+}
+
+export type LessonItem = VocabWord | KanjiEntry | GrammarPoint;
+/** Anything with Cards: a word, a kanji, a Grammar Point, or a light reference to one. */
 export interface HasCards {
-  cards: { meaning: CardId; reading?: CardId };
+  cards: { meaning: CardId; reading?: CardId } | { grammar: CardId };
 }
 
 export function isVocab(item: LessonItem): item is VocabWord {
   return "jmdictId" in item;
+}
+
+export function isGrammar(item: LessonItem): item is GrammarPoint {
+  return "examples" in item;
 }
 
 export interface Lesson<T extends HasCards = LessonItem> {
@@ -41,7 +50,7 @@ export function lessonId(section: LessonSection, level: JlptLevel, number: numbe
 }
 
 export function parseLessonId(id: string): { section: LessonSection; level: JlptLevel; number: number } | null {
-  const m = /^(vocab|kanji)-(n[1-5])-(\d+)$/.exec(id);
+  const m = /^(vocab|kanji|grammar)-(n[1-5])-(\d+)$/.exec(id);
   if (!m) return null;
   return { section: m[1] as LessonSection, level: m[2].toUpperCase() as JlptLevel, number: Number(m[3]) };
 }
@@ -49,15 +58,18 @@ export function parseLessonId(id: string): { section: LessonSection; level: Jlpt
 /** Cuts one JLPT Level's items (already in content order) into Lessons. */
 export function lessonsFor<T extends HasCards>(section: LessonSection, level: JlptLevel, items: T[]): Lesson<T>[] {
   const out: Lesson<T>[] = [];
-  for (let i = 0; i < items.length; i += ITEMS_PER_LESSON) {
+  const size = itemsPerLesson(section);
+  for (let i = 0; i < items.length; i += size) {
     const number = out.length + 1;
-    out.push({ id: lessonId(section, level, number), section, level, number, items: items.slice(i, i + ITEMS_PER_LESSON) });
+    out.push({ id: lessonId(section, level, number), section, level, number, items: items.slice(i, i + size) });
   }
   return out;
 }
 
 export function itemCards(item: HasCards): CardId[] {
-  return item.cards.reading ? [item.cards.meaning, item.cards.reading] : [item.cards.meaning];
+  const c = item.cards;
+  if ("grammar" in c) return [c.grammar];
+  return c.reading ? [c.meaning, c.reading] : [c.meaning];
 }
 
 export function lessonCards(lesson: Lesson<HasCards>): CardId[] {

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { CardId } from "@/content/types";
 import { canSpeak, speakJapanese } from "@/lib/speech";
-import { dailyNewLeft, isVocab, itemCards, itemsToIntroduce, lessonStatus, type Lesson, type LessonItem } from "@/study/lessons";
+import { dailyNewLeft, isGrammar, isVocab, itemCards, itemsToIntroduce, lessonStatus, type Lesson, type LessonItem } from "@/study/lessons";
 import { spreadSiblings } from "@/study/reviewQueue";
 import { ThemeScope } from "@/themes/ThemeScope";
 import { CardSession } from "./CardSession";
+import { GrammarDetails } from "./GrammarDetails";
 import { KanjiDetails, VocabDetails } from "./ItemDetails";
 import { StudySettings } from "./StudySettings";
 import { knownKanjiOf, LoadingProgress, useStudyData } from "./useStudyData";
@@ -71,7 +72,7 @@ export function LessonSession({
   if (!data || !plan) return <LoadingProgress error={error} />;
 
   const section = lesson.section;
-  const noun = section === "vocab" ? "word" : "kanji";
+  const noun = { vocab: "word", kanji: "kanji", grammar: "Grammar Point" }[section];
 
   if (step === "intro" && plan.items.length === 0) {
     const done = lessonStatus(lesson, data.states) === "done";
@@ -83,11 +84,7 @@ export function LessonSession({
             <ul className="mt-6 space-y-4">
               {lesson.items.map((it) => (
                 <li key={it.id} className="rounded-2xl border border-line bg-paper-raised p-5">
-                  {isVocab(it) ? (
-                    <VocabDetails word={it} known={known} kanjiPages={kanjiPages} />
-                  ) : (
-                    <KanjiDetails kanji={it} kanjiPages={kanjiPages} pageLink />
-                  )}
+                  <ItemView item={it} known={known} kanjiPages={kanjiPages} examples={1} />
                 </li>
               ))}
             </ul>
@@ -181,11 +178,7 @@ export function LessonSession({
         </ol>
       </div>
       <article className="mt-3 rounded-3xl border border-line bg-paper-raised p-6 shadow-sm sm:p-8">
-        {isVocab(current) ? (
-          <VocabDetails word={current} known={known} kanjiPages={kanjiPages} />
-        ) : (
-          <KanjiDetails kanji={current} kanjiPages={kanjiPages} pageLink />
-        )}
+        <ItemView item={current} known={known} kanjiPages={kanjiPages} examples={3} />
       </article>
       <div className="mt-5 flex gap-2">
         <button type="button" onClick={() => setI(i - 1)} disabled={i === 0} className={`${secondary} disabled:opacity-40`}>
@@ -207,4 +200,21 @@ export function LessonSession({
       </div>
     </ThemeScope>
   );
+}
+
+function ItemView({
+  item,
+  known,
+  kanjiPages,
+  examples,
+}: {
+  item: LessonItem;
+  known: ReadonlySet<string>;
+  kanjiPages: ReadonlySet<string>;
+  /** Example Sentences to show for a Grammar Point. */
+  examples: number;
+}) {
+  if (isVocab(item)) return <VocabDetails word={item} known={known} kanjiPages={kanjiPages} />;
+  if (isGrammar(item)) return <GrammarDetails point={item} known={known} examples={examples} pageLink />;
+  return <KanjiDetails kanji={item} kanjiPages={kanjiPages} pageLink />;
 }

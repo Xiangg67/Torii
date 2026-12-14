@@ -1,0 +1,234 @@
+/**
+ * Finding Example Sentences for Grammar Points. Sentences are split into
+ * words with kuromoji (IPADIC), so a point can say exactly which words it
+ * blanks out: the topic particle は, not the は inside はな.
+ */
+import path from "node:path";
+import kuromoji from "kuromoji";
+import type { FuriganaSegment } from "../../src/content/furigana";
+import { isKanji, toHiragana } from "../../src/content/japanese";
+import type { ExampleSentence } from "../../src/content/types";
+import { root } from "./sources";
+
+export interface Tok {
+  /** As written in the sentence. */
+  s: string;
+  pos: string;
+  /** First part-of-speech detail, e.g. 係助詞. */
+  d1: string;
+  /** Second detail, e.g. 引用 for a quoting と. */
+  d2: string;
+  /** Dictionary form. */
+  base: string;
+  /** Reading in hiragana ("" when unknown). */
+  reading: string;
+  /** Conjugated form, e.g. 連用形. */
+  form: string;
+}
+
+export type Tokenize = (text: string) => Tok[];
+
+export async function loadTokenizer(): Promise<Tokenize> {
+  const tokenizer = await new Promise<kuromoji.Tokenizer<kuromoji.IpadicFeatures>>((resolve, reject) =>
+    kuromoji.builder({ dicPath: path.join(root, "node_modules/kuromoji/dict") }).build((err, t) => (err ? reject(err) : resolve(t))),
+  );
+  return (text) =>
+    tokenizer.tokenize(text).map((t) => ({
+      s: t.surface_form,
+      pos: t.pos,
+      d1: t.pos_detail_1,
+      d2: t.pos_detail_2,
+      base: t.basic_form,
+      reading: t.reading && t.reading !== "*" ? toHiragana(t.reading) : "",
+      form: t.conjugated_form,
+    }));
+}
+
+// ---------- Describing a Grammar Point's words ----------
+
+export type Pred = (t: Tok) => boolean;
+
+/** A particle, optionally of one kind (e.g. 係助詞). */
+export const particle = (s: string, kind?: string): Pred => (t) => t.pos === "助詞" && t.s === s && (!kind || t.d1.includes(kind));
+/** An auxiliary (助動詞) by dictionary form, optionally as written. */
+export const aux = (base: string, s?: string): Pred => (t) => t.pos === "助動詞" && t.base === base && (!s || t.s === s);
+export const word = (...surfaces: string[]): Pred => (t) => surfaces.includes(t.s);
+export const base = (...forms: string[]): Pred => (t) => forms.includes(t.base);
+export const pos = (p: string, d1?: string): Pred => (t) => t.pos === p && (!d1 || t.d1 === d1);
+export const any = (...preds: Pred[]): Pred => (t) => preds.some((p) => p(t));
+export const all = (...preds: Pred[]): Pred => (t) => preds.every((p) => p(t));
+export const not = (p: Pred): Pred => (t) => !p(t);
+export const noun: Pred = (t) => t.pos === "名詞" && t.d1 !== "接尾" && t.d1 !== "非自立";
+export const verb: Pred = (t) => t.pos === "動詞";
+/** Sentence-final punctuation, or the end of the sentence. */
+export const END = "END";
+
+export interface Match {
+  /** Words that must come right before the blank. */
+  before?: Pred[];
+  /** The words that are blanked out. */
+  blank: (Pred | Pred[])[];
+  /** Words that must come right after (END: only punctuation follows). */
+  after?: (Pred | typeof END)[];
+}
+
+/** Where the blank starts and how many words it covers, for every place the pattern fits. */
+export function findMatches(toks: Tok[], m: Match): { start: number; length: number }[] {
+  const out: { start: number; length: number }[] = [];
+  const before = m.before ?? [];
+  for (let start = before.length; start < toks.length; start++) {
+    if (!before.every((p, k) => p(toks[start - before.length + k]))) continue;
+    let i = start;
+    let ok = true;
+    for (const step of m.blank) {
+      // An array is a choice: the first that fits.
+      const p = Array.isArray(step) ? step.find((q) => toks[i] && q(toks[i])) : step;
+      if (!p || !toks[i] || !p(toks[i])) {
+        ok = false;
+        break;
+      }
+      i++;
+    }
+    if (!ok) continue;
+    const after = m.after ?? [];
+    let j = i;
+    for (const p of after) {
+      if (p === END) {
+        if (toks.slice(j).some((t) => t.pos !== "記号")) ok = false;
+        break;
+      }
+      if (!toks[j] || !p(toks[j])) {
+        ok = false;
+        break;
+      }
+      j++;
+    }
+    if (ok) out.push({ start, length: i - start });
+  }
+  return out;
+}
+
+// ---------- Furigana ----------
+
+/** IPADIC prefers some readings Japanese learners rarely meet first. */
+const readingFixes: Record<string, string> = { 日本: "にほん", 日本人: "にほんじん", 日本語: "にほんご" };
+
+/** One word as furigana segments: kana around the kanji is split off, e.g. 飲ん/のん → [飲|の][ん]. */
+export function tokenSegments(t: Tok): FuriganaSegment[] {
+  if (![...t.s].some(isKanji) || !t.reading) return [{ text: t.s }];
+  const reading = t.s === "後" && t.d1 === "非自立" ? "あと" : (readingFixes[t.s] ?? t.reading);
+  const text = [...t.s];
+  const read = [...reading];
+  let head = 0;
+  while (head < text.length && !isKanji(text[head]) && toHiragana(text[head]) === read[head]) head++;
+  let tail = 0;
+  while (
+    tail < text.length - head &&
+    !isKanji(text[text.length - 1 - tail]) &&
+    toHiragana(text[text.length - 1 - tail]) === read[read.length - 1 - tail]
+  )
+    tail++;
+  const out: FuriganaSegment[] = [];
+  if (head) out.push({ text: text.slice(0, head).join("") });
+  out.push({ text: text.slice(head, text.length - tail).join(""), reading: read.slice(head, read.length - tail).join("") });
+  if (tail) out.push({ text: text.slice(text.length - tail).join("") });
+  return out;
+}
+
+export function segmentsOf(toks: Tok[]): FuriganaSegment[] {
+  // Merge neighbouring kana so the data stays small.
+  const out: FuriganaSegment[] = [];
+  for (const seg of toks.flatMap(tokenSegments)) {
+    const last = out[out.length - 1];
+    if (last && !last.reading && !seg.reading) last.text += seg.text;
+    else out.push({ ...seg });
+  }
+  return out;
+}
+
+// ---------- Picking sentences ----------
+
+export interface Candidate {
+  id: number;
+  text: string;
+  author: string;
+  native: boolean;
+  toks: Tok[];
+  en: { id: number; text: string; author: string };
+}
+
+export interface PointSource {
+  /** One pattern, or several alternatives (e.g. じゃありません and ではありません). */
+  match: Match | Match[];
+  /** Anything else the whole sentence must have. */
+  require?: (toks: Tok[]) => boolean;
+  /** The pattern may fit more than once (〜たり〜たり); blank the first. */
+  firstMatch?: boolean;
+  /** Wrong options. "{te}" becomes て or で to agree with the answer. */
+  choices: string[] | ((answer: Tok[]) => string[]);
+  /** The English translation must match, e.g. /\b(too|also)\b/i for も. */
+  en?: RegExp;
+}
+
+export function exampleFrom(c: Candidate, start: number, length: number, choices: string[]): ExampleSentence {
+  const answerToks = c.toks.slice(start, start + length);
+  return {
+    id: c.id,
+    before: segmentsOf(c.toks.slice(0, start)),
+    answer: segmentsOf(answerToks),
+    after: segmentsOf(c.toks.slice(start + length)),
+    answerKana: segmentsOf(answerToks).map((seg) => seg.reading ?? toHiragana(seg.text)).join(""),
+    choices,
+    en: c.en.text,
+    enId: c.en.id,
+    author: c.author,
+    enAuthor: c.en.author,
+    native: c.native,
+  };
+}
+
+export function choicesFor(point: PointSource, answer: Tok[]): string[] {
+  const answerText = answer.map((t) => t.s).join("");
+  const te = answerText.startsWith("で") ? "で" : "て";
+  const raw = typeof point.choices === "function" ? point.choices(answer) : point.choices;
+  return [...new Set(raw.map((c) => c.replaceAll("{te}", te)))].filter((c) => c !== answerText).slice(0, 3);
+}
+
+/** Topics a beginners' course has no need to drill. Tatoeba has a few. */
+const unsuitable =
+  /\b(sex\w*|masturbat\w*|porn\w*|naked|nude|penis|vagina|breasts?|orgasm\w*|condoms?|fuck\w*|shit\w*|bitch\w*|bastard|kill(s|ed|ing)?|murder\w*|suicide|rape\w*|drugs?|cocaine|nazis?|gay|lesbian|whores?|slut)\b/i;
+
+/**
+ * The best sentences for a Grammar Point: the pattern fits exactly once, every
+ * kanji is one the Learner is likely to know, native speakers first, then short.
+ */
+export function pickExamples(
+  point: PointSource,
+  candidates: Candidate[],
+  knownKanji: ReadonlySet<string>,
+  count = 6,
+): ExampleSentence[] {
+  const scored: { c: Candidate; start: number; length: number; score: number }[] = [];
+  for (const c of candidates) {
+    if (point.en && !point.en.test(c.en.text)) continue;
+    if (unsuitable.test(c.en.text)) continue;
+    if ([...c.text].some((ch) => isKanji(ch) && !knownKanji.has(ch))) continue;
+    if (point.require && !point.require(c.toks)) continue;
+    const hits = (Array.isArray(point.match) ? point.match : [point.match]).flatMap((m) => findMatches(c.toks, m));
+    if (hits.length === 0 || (hits.length > 1 && !point.firstMatch)) continue;
+    hits.sort((a, b) => a.start - b.start);
+    const len = [...c.text].length;
+    const score = (c.native ? 0 : 10) + Math.abs(len - 14) * 0.5 + (c.en.text.length > 70 ? 5 : 0);
+    scored.push({ c, ...hits[0], score });
+  }
+  scored.sort((a, b) => a.score - b.score || a.c.id - b.c.id);
+  const seen = new Set<string>();
+  const out: ExampleSentence[] = [];
+  for (const { c, start, length } of scored) {
+    if (seen.has(c.text)) continue;
+    seen.add(c.text);
+    out.push(exampleFrom(c, start, length, choicesFor(point, c.toks.slice(start, start + length))));
+    if (out.length >= count) break;
+  }
+  return out;
+}

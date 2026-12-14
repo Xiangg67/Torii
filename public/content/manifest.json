@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-14T13:04:14.153Z",
+  "builtAt": "2026-12-14T14:31:30.087Z",
   "counts": {
     "kana": 209,
     "vocab": {
@@ -16,7 +16,14 @@
       "N2": 367,
       "N1": 1232
     },
-    "cards": 18735
+    "grammar": {
+      "N5": 53,
+      "N4": 0,
+      "N3": 0,
+      "N2": 0,
+      "N1": 0
+    },
+    "cards": 18788
   },
   "sources": {
     "jlpt-vocab-n5.csv": "07dc6f197b51cc07",
@@ -28,6 +35,10 @@
     "kanji-data.json": "561b72ea9df703c5",
     "kanjidic2.xml": "e0d486151a01d3e4",
     "kradzip.zip": "e2df44c07ed557fe",
-    "kanjivg-20260714-main.zip": "b5df6cd2bc249dd4"
+    "kanjivg-20260714-main.zip": "b5df6cd2bc249dd4",
+    "tatoeba-jpn_sentences_detailed.tsv.bz2": "2af627fc015aa1a5",
+    "tatoeba-eng_sentences_detailed.tsv.bz2": "adfed64bf04ae8f3",
+    "tatoeba-jpn-eng_links.tsv.bz2": "b27e61563dfea8be",
+    "tatoeba-user_languages.tar.bz2": "cc68e7b1e28d82b4"
   }
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { SectionPlaceholder } from "@/components/SectionPlaceholder";
+import { SectionLanding } from "@/components/study/pages";
 
 export const metadata: Metadata = { title: "Grammar" };
 
 export default function GrammarPage() {
-  return <SectionPlaceholder section="grammar" />;
+  return <SectionLanding section="grammar" />;
 }

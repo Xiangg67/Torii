@@ -31,8 +31,10 @@ export function dueCards(states: ReadonlyMap<CardId, SrsState>, at: Date): CardI
   return [...states].filter(([id, s]) => inReviewQueue(id) && Date.parse(s.dueAt) <= t).map(([id]) => id);
 }
 
-/** The word or kanji a Card belongs to: "vocab:123:meaning" → "vocab:123". */
+/** The word, kanji or Grammar Point a Card belongs to: "vocab:123:meaning" → "vocab:123". */
 export function itemOf(id: CardId): string {
+  // A Grammar Point has a single Card, with the same ID as the point.
+  if (cardSection(id) === "grammar") return id;
   return id.slice(0, id.lastIndexOf(":"));
 }
 

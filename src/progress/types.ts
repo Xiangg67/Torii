@@ -22,8 +22,8 @@ export interface ReviewRecord {
   studyDay: StudyDay;
   /** The rating FSRS was given. */
   grade: Grade;
-  /** typed: Torii marked a typed answer. flip: the Learner rated themselves. */
-  mode: "typed" | "flip";
+  /** typed: Torii marked a typed answer. flip: the Learner rated themselves. choice: multiple choice. */
+  mode: "typed" | "flip" | "choice";
   /** What the Learner typed. */
   answer?: string;
   /** Torii's mark for a typed answer, before any Override. */

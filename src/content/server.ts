@@ -5,12 +5,22 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import cardIndexJson from "../../public/content/card-index.json";
-import { jlptLevels, type CardIndex, type JlptLevel, type KanjiEntry, type StrokeOrder, type VocabWord } from "./types";
+import {
+  jlptLevels,
+  type CardIndex,
+  type GrammarPoint,
+  type JlptLevel,
+  type KanjiEntry,
+  type StrokeOrder,
+  type VocabWord,
+} from "./types";
 
 /** Which words and kanji exist, bundled so unknown pages 404 without touching the disk. */
 export const cardIndex = cardIndexJson as CardIndex;
 
 export const kanjiWithPages: ReadonlySet<string> = new Set(jlptLevels.flatMap((l) => [...cardIndex.kanji[l]]));
+
+export const grammarSlugs: readonly string[] = jlptLevels.flatMap((l) => cardIndex.grammar[l]);
 
 /**
  * Each file is parsed once per build worker. Only the small per-page results
@@ -28,16 +38,34 @@ function readContent<T>(file: string): Promise<T> {
 
 const vocabLevel = (level: JlptLevel) => readContent<VocabWord[]>(`vocab/${level.toLowerCase()}.json`);
 const kanjiLevel = (level: JlptLevel) => readContent<KanjiEntry[]>(`kanji/${level.toLowerCase()}.json`);
+const grammarLevel = (level: JlptLevel) =>
+  cardIndex.grammar[level].length ? readContent<GrammarPoint[]>(`grammar/${level.toLowerCase()}.json`) : Promise.resolve([]);
 const strokesLevel = (level: JlptLevel) => readContent<Record<string, StrokeOrder>>(`strokes/${level.toLowerCase()}.json`);
 
 export function kanjiLevelOf(literal: string): JlptLevel | null {
   return jlptLevels.find((l) => cardIndex.kanji[l].includes(literal)) ?? null;
 }
 
-/** The words or kanji of one JLPT Level as Lesson previews: labels only. */
-export async function levelLabels(section: "vocab" | "kanji", level: JlptLevel): Promise<string[]> {
+/** The words, kanji or Grammar Points of one JLPT Level as Lesson previews: labels only. */
+export async function levelLabels(section: "vocab" | "kanji" | "grammar", level: JlptLevel): Promise<string[]> {
   "use cache";
+  if (section === "grammar") return (await grammarLevel(level)).map((g) => g.title);
   return section === "vocab" ? (await vocabLevel(level)).map((w) => w.word) : (await kanjiLevel(level)).map((k) => k.literal);
+}
+
+/** Every Grammar Point's title and meaning, for the Section's index. */
+export async function grammarList(): Promise<Pick<GrammarPoint, "slug" | "title" | "meaning" | "level">[]> {
+  "use cache";
+  const out = [];
+  for (const level of jlptLevels) for (const g of await grammarLevel(level)) out.push({ slug: g.slug, title: g.title, meaning: g.meaning, level });
+  return out;
+}
+
+export async function grammarPoint(slug: string): Promise<GrammarPoint | null> {
+  "use cache";
+  const level = jlptLevels.find((l) => cardIndex.grammar[l].includes(slug));
+  if (!level) return null;
+  return (await grammarLevel(level)).find((g) => g.slug === slug) ?? null;
 }
 
 export interface KanjiPageData {

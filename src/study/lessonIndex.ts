@@ -2,13 +2,13 @@
  * Lessons worked out from public/content/card-index.json, so pages can show
  * progress without downloading every word. Cut exactly like the content files.
  */
-import { kanjiCardId, vocabCardId } from "@/content/cardIds";
+import { grammarCardId, kanjiCardId, vocabCardId } from "@/content/cardIds";
 import { jlptLevels, type CardIndex, type CardId, type JlptLevel } from "@/content/types";
 import type { SrsState } from "@/srs/scheduler";
 import { lessonStatus, lessonsFor, type HasCards, type Lesson, type LessonSection } from "./lessons";
 
 export interface ItemRef extends HasCards {
-  /** JMdict ID or kanji character. */
+  /** JMdict ID, kanji character or Grammar Point slug. */
   key: string;
 }
 
@@ -22,6 +22,7 @@ export function indexItems(index: CardIndex, section: LessonSection, level: Jlpt
         : { meaning: vocabCardId(id, "meaning"), reading: vocabCardId(id, "reading") },
     }));
   }
+  if (section === "grammar") return index.grammar[level].map((slug) => ({ key: slug, cards: { grammar: grammarCardId(slug) } }));
   return [...index.kanji[level]].map((ch) => ({
     key: ch,
     cards: { meaning: kanjiCardId(ch, "meaning"), reading: kanjiCardId(ch, "reading") },

@@ -3,26 +3,31 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { bind, unbind } from "wanakana";
-import type { CardId } from "@/content/types";
+import type { CardId, ExampleSentence } from "@/content/types";
 import { canSpeak, speakJapanese } from "@/lib/speech";
 import type { ReviewRecord } from "@/progress/types";
-import { checkKanjiReading, checkMeaning, checkReading } from "@/srs/answers";
+import { checkGrammar, checkKanjiReading, checkMeaning, checkReading } from "@/srs/answers";
 import { afterReview, nextLearningAt, pickNext, remaining, startDeckSession, type DeckSession } from "@/srs/deckSession";
 import { getScheduler, Rating, review, type Grade, type SrsState } from "@/srs/scheduler";
 import { studyDayOf } from "@/srs/studyDay";
-import { isVocab, type LessonItem } from "@/study/lessons";
+import { answerText, choiceOptions, grammarMode, pickExample, type GrammarMode } from "@/study/grammarCard";
+import { isGrammar, isVocab, type LessonItem } from "@/study/lessons";
 import { ThemeScope } from "@/themes/ThemeScope";
 import { Furigana } from "./Furigana";
+import { ExampleCredit, ExampleLine, GrammarDetails } from "./GrammarDetails";
 import { headlineMeanings, KanjiDetails, mainReadingText, readingKindName, VocabDetails, wordMeanings } from "./ItemDetails";
+import { ReportProblem } from "./ReportProblem";
 import type { StudyData } from "./useStudyData";
 
 type Scheduler = Awaited<ReturnType<typeof getScheduler>>;
-type Facet = "meaning" | "reading";
+type Facet = "meaning" | "reading" | "grammar";
 
 interface SessionCard {
   id: CardId;
   facet: Facet;
   item: LessonItem;
+  /** Grammar Cards: the Example Sentence shown, and how it's answered. */
+  grammar?: { example: ExampleSentence; mode: GrammarMode; options: string[] };
 }
 
 type Phase =
@@ -40,9 +45,11 @@ export interface SessionSummary {
 }
 
 /**
- * Typed Reviews of Vocab and Kanji Cards, shared by Lessons and the Review
+ * Reviews of Vocab, Kanji and Grammar Cards, shared by Lessons and the Review
  * Queue. A right answer is rated Good and a wrong one Again; the Learner can
  * Override a wrong mark. Cards in their learning steps come back in the session.
+ * Vocab and Kanji answers are typed; Grammar Cards are multiple choice until
+ * Familiar, then typed.
  */
 export function CardSession({
   data,
@@ -77,8 +84,16 @@ export function CardSession({
   const continueRef = useRef<HTMLButtonElement>(null);
 
   const toCard = useCallback(
-    (id: CardId): SessionCard => ({ id, facet: id.endsWith(":reading") ? "reading" : "meaning", item: items.get(id)! }),
-    [items],
+    (id: CardId): SessionCard => {
+      const item = items.get(id)!;
+      if (isGrammar(item)) {
+        const state = states.get(id);
+        const example = pickExample(item, state);
+        return { id, facet: "grammar", item, grammar: { example, mode: grammarMode(state), options: choiceOptions(example) } };
+      }
+      return { id, facet: id.endsWith(":reading") ? "reading" : "meaning", item };
+    },
+    [items, states],
   );
 
   const advance = useCallback(() => {
@@ -118,7 +133,7 @@ export function CardSession({
         reviewedAt: at.toISOString(),
         studyDay: studyDayOf(at),
         grade,
-        mode: "typed",
+        mode: card.grammar?.mode === "choice" ? "choice" : "typed",
         wasNew: previous === null,
         srs: result.log,
         ...extra,
@@ -131,15 +146,20 @@ export function CardSession({
     [states, store],
   );
 
-  async function submit() {
+  async function submit(chosen?: string) {
     if (phase.kind !== "question") return;
-    const answer = inputRef.current?.value ?? "";
+    const answer = chosen ?? inputRef.current?.value ?? "";
     if (!answer.trim()) return;
     const { card } = phase;
     const item = card.item;
     let correct: boolean;
     let note: string | null = null;
-    if (card.facet === "meaning") {
+    if (card.grammar) {
+      const { example } = card.grammar;
+      correct = checkGrammar(answer, { written: answerText(example), kana: example.answerKana });
+    } else if (isGrammar(item)) {
+      return;
+    } else if (card.facet === "meaning") {
       const r = checkMeaning(answer, isVocab(item) ? wordMeanings(item) : (item.meanings.en ?? []));
       correct = r.result === "correct";
       if (r.result === "correct" && !r.exact) note = `Close enough: “${r.matched}”`;
@@ -187,24 +207,125 @@ export function CardSession({
     if (phase.kind === "marked") continueRef.current?.focus();
   }, [phase]);
 
+  // Multiple choice: keys 1–4 pick an option.
+  const options = phase.kind === "question" && phase.card.grammar?.mode === "choice" ? phase.card.grammar.options : null;
+  useEffect(() => {
+    if (!options) return;
+    function onKey(e: KeyboardEvent) {
+      const n = Number(e.key);
+      if (Number.isInteger(n) && n >= 1 && n <= options!.length && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        choose(options![n - 1]);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  function choose(option: string) {
+    submit(option);
+  }
+
   if (phase.kind === "loading") return null;
   if (phase.kind === "done") return <>{renderDone({ ...stats, nextAt: phase.nextAt })}</>;
 
   const { card } = phase;
   const item = card.item;
-  const vocab = isVocab(item);
   const marked = phase.kind === "marked" ? phase.record : null;
   const correct = marked ? Boolean(marked.markedCorrect || marked.override) : null;
   const retry = phase.kind === "question" ? phase.retry : null;
 
+  if (card.grammar && isGrammar(item)) {
+    const { example, mode } = card.grammar;
+    const answer = answerText(example);
+    return (
+      <ThemeScope theme="grammar" className="mx-auto max-w-xl px-4 pt-2 pb-10 sm:px-0">
+        <SessionTop left={left} exitHref={exitHref} />
+        <div
+          className={`mt-3 rounded-3xl border bg-paper-raised px-6 py-8 text-center shadow-sm transition-colors ${
+            correct === true ? "border-good" : correct === false ? "border-bad" : "border-line"
+          }`}
+        >
+          <p className="text-[11px] font-medium tracking-poster text-accent uppercase">
+            Grammar · {mode === "choice" ? "Choose" : "Type"} the missing words
+          </p>
+          <p className="mt-5 text-2xl leading-loose sm:text-3xl">
+            <ExampleLine example={example} known={known} blank={!marked} />
+          </p>
+          <p className="mt-3 text-lg text-ink-soft">{example.en}</p>
+          {marked && (
+            <div className="mt-4">
+              <p className="text-lg">
+                <span className="text-ink-soft">Answer: </span>
+                <span lang="ja" className="font-jp text-2xl font-semibold">
+                  {answer}
+                </span>{" "}
+                <span className="text-ink-soft">· {item.title}</span>
+              </p>
+              <p className={`mt-2 font-medium ${correct ? "text-good" : "text-bad"}`} role="status">
+                {marked.override ? "Counted as correct (Override recorded)" : correct ? "Correct" : `Not quite: you answered “${marked.answer}”`}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-5">
+          {phase.kind === "question" &&
+            (mode === "choice" ? (
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Options">
+                {card.grammar.options.map((o, n) => (
+                  <button
+                    key={o}
+                    type="button"
+                    onClick={() => choose(o)}
+                    className="flex items-center gap-3 rounded-xl border border-line bg-paper-raised px-4 py-3 text-left hover:border-accent hover:bg-accent/5"
+                  >
+                    <span className="text-xs text-ink-soft">{n + 1}</span>
+                    <span lang="ja" className="font-jp text-xl">
+                      {o}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submit();
+                }}
+                className="flex gap-2"
+              >
+                <AnswerInput key={card.id} facet="grammar" inputRef={inputRef} />
+                <button type="submit" className="rounded-xl bg-accent px-5 font-semibold text-on-accent hover:brightness-110">
+                  Check
+                </button>
+              </form>
+            ))}
+
+          {phase.kind === "marked" && (
+            <>
+              <MarkedButtons correct={Boolean(correct)} onOverride={override} onContinue={advance} continueRef={continueRef} />
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <ExampleCredit example={example} />
+                <ReportProblem cardId={card.id} sentenceId={example.id} compact />
+              </div>
+              <details open={!correct} className="mt-4 rounded-2xl border border-line bg-paper-raised p-5">
+                <summary className="cursor-pointer text-sm font-medium text-ink-soft">More about {item.title}</summary>
+                <div className="mt-4">
+                  <GrammarDetails point={item} known={known} headingLevel={3} examples={2} pageLink />
+                </div>
+              </details>
+            </>
+          )}
+        </div>
+      </ThemeScope>
+    );
+  }
+  if (isGrammar(item)) return null;
+  const vocab = isVocab(item);
+
   return (
     <ThemeScope theme={vocab ? "vocab" : "kanji"} className="mx-auto max-w-xl px-4 pt-2 pb-10 sm:px-0">
-      <div className="flex items-center justify-between text-sm text-ink-soft">
-        <span aria-live="polite">{left} left</span>
-        <Link href={exitHref} className="hover:text-ink">
-          End session
-        </Link>
-      </div>
+      <SessionTop left={left} exitHref={exitHref} />
 
       <div
         key={phase.kind === "question" ? phase.attempt : "marked"}
@@ -279,35 +400,13 @@ export function CardSession({
 
         {phase.kind === "marked" && (
           <>
-            <div className="flex gap-2">
-              {!correct && (
-                <button
-                  type="button"
-                  onClick={override}
-                  className="rounded-xl border border-line px-4 py-3 font-medium text-ink-soft hover:text-ink"
-                >
-                  I was right
-                </button>
-              )}
-              {vocab && canSpeak() && (
-                <button
-                  type="button"
-                  onClick={() => speakJapanese(item.reading)}
-                  className="rounded-xl border border-line px-4 py-3 text-ink-soft hover:text-ink"
-                  aria-label="Play the word again"
-                >
-                  ▶
-                </button>
-              )}
-              <button
-                ref={continueRef}
-                type="button"
-                onClick={advance}
-                className="flex-1 rounded-xl bg-accent py-3 text-lg font-semibold text-on-accent hover:brightness-110"
-              >
-                Continue <span className="text-sm font-normal opacity-80">(Enter)</span>
-              </button>
-            </div>
+            <MarkedButtons
+              correct={Boolean(correct)}
+              onOverride={override}
+              onContinue={advance}
+              continueRef={continueRef}
+              onPlay={vocab && canSpeak() ? () => speakJapanese(item.reading) : undefined}
+            />
             <details open={!correct} className="mt-5 rounded-2xl border border-line bg-paper-raised p-5">
               <summary className="cursor-pointer text-sm font-medium text-ink-soft">More about {vocab ? item.word : item.literal}</summary>
               <div className="mt-4">
@@ -325,11 +424,65 @@ export function CardSession({
   );
 }
 
-/** The answer box. For readings, romaji turns into hiragana as the Learner types. */
+function SessionTop({ left, exitHref }: { left: number; exitHref: string }) {
+  return (
+    <div className="flex items-center justify-between text-sm text-ink-soft">
+      <span aria-live="polite">{left} left</span>
+      <Link href={exitHref} className="hover:text-ink">
+        End session
+      </Link>
+    </div>
+  );
+}
+
+/** After marking: Override a wrong mark, replay audio, Continue. */
+function MarkedButtons({
+  correct,
+  onOverride,
+  onContinue,
+  onPlay,
+  continueRef,
+}: {
+  correct: boolean;
+  onOverride: () => void;
+  onContinue: () => void;
+  onPlay?: () => void;
+  continueRef: RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <div className="flex gap-2">
+      {!correct && (
+        <button type="button" onClick={onOverride} className="rounded-xl border border-line px-4 py-3 font-medium text-ink-soft hover:text-ink">
+          I was right
+        </button>
+      )}
+      {onPlay && (
+        <button
+          type="button"
+          onClick={onPlay}
+          className="rounded-xl border border-line px-4 py-3 text-ink-soft hover:text-ink"
+          aria-label="Play the word again"
+        >
+          ▶
+        </button>
+      )}
+      <button
+        ref={continueRef}
+        type="button"
+        onClick={onContinue}
+        className="flex-1 rounded-xl bg-accent py-3 text-lg font-semibold text-on-accent hover:brightness-110"
+      >
+        Continue <span className="text-sm font-normal opacity-80">(Enter)</span>
+      </button>
+    </div>
+  );
+}
+
+/** The answer box. For readings and grammar, romaji turns into hiragana as the Learner types. */
 function AnswerInput({ facet, inputRef }: { facet: Facet; inputRef: RefObject<HTMLInputElement | null> }) {
   useEffect(() => {
     const el = inputRef.current;
-    if (!el || facet !== "reading") return;
+    if (!el || facet === "meaning") return;
     bind(el, { IMEMode: "toHiragana" });
     return () => unbind(el);
   }, [facet, inputRef]);
@@ -337,20 +490,20 @@ function AnswerInput({ facet, inputRef }: { facet: Facet; inputRef: RefObject<HT
   return (
     <>
       <label htmlFor="answer" className="sr-only">
-        {facet === "meaning" ? "The meaning in English" : "The reading in kana"}
+        {facet === "meaning" ? "The meaning in English" : facet === "grammar" ? "The missing words in kana" : "The reading in kana"}
       </label>
       <input
         id="answer"
         ref={inputRef}
-        lang={facet === "reading" ? "ja" : "en"}
+        lang={facet === "meaning" ? "en" : "ja"}
         autoComplete="off"
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="done"
-        placeholder={facet === "meaning" ? "Meaning in English" : "Reading in kana (type romaji)"}
+        placeholder={facet === "meaning" ? "Meaning in English" : facet === "grammar" ? "Missing words (type romaji)" : "Reading in kana (type romaji)"}
         className={`min-w-0 flex-1 rounded-xl border border-line bg-paper-raised px-4 py-3 text-center text-xl focus:border-accent focus:outline-none ${
-          facet === "reading" ? "font-jp" : ""
+          facet === "meaning" ? "" : "font-jp"
         }`}
       />
     </>

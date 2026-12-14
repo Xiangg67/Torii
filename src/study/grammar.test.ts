@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import type { ExampleSentence, GrammarPoint } from "@/content/types";
+import { checkGrammar } from "@/srs/answers";
+import { State, type SrsState } from "@/srs/scheduler";
+import { answerText, choiceOptions, grammarMode, pickExample } from "./grammarCard";
+import { itemCards, itemsPerLesson, lessonsFor, parseLessonId } from "./lessons";
+import { itemOf, spreadSiblings } from "./reviewQueue";
+
+const example = (answer: string, kana: string, choices = ["を", "に", "で"]): ExampleSentence => ({
+  id: 1,
+  before: [{ text: "私" , reading: "わたし" }],
+  answer: [{ text: answer }],
+  after: [{ text: "学生です。" }],
+  answerKana: kana,
+  choices,
+  en: "I'm a student.",
+  enId: 2,
+  author: "a",
+  enAuthor: "b",
+  native: true,
+});
+
+const state = (s: Partial<SrsState>): SrsState =>
+  ({ state: State.Review, reps: 3, stability: 1, dueAt: "2026-01-01T00:00:00Z", ...s }) as SrsState;
+
+describe("grammar answers", () => {
+  it("accepts romaji, kana, the written form, and particles spelled as they sound", () => {
+    const wa = { written: "は", kana: "は" };
+    expect(checkGrammar("wa", wa)).toBe(true);
+    expect(checkGrammar("ha", wa)).toBe(true);
+    expect(checkGrammar("は", wa)).toBe(true);
+    expect(checkGrammar("ga", wa)).toBe(false);
+    expect(checkGrammar("", wa)).toBe(false);
+    expect(checkGrammar("o", { written: "を", kana: "を" })).toBe(true);
+    expect(checkGrammar("wo", { written: "を", kana: "を" })).toBe(true);
+  });
+
+  it("checks longer answers and kanji typed with an IME", () => {
+    const mae = { written: "前に", kana: "まえに" };
+    expect(checkGrammar("mae ni", mae)).toBe(true);
+    expect(checkGrammar("前に", mae)).toBe(true);
+    expect(checkGrammar("atode", mae)).toBe(false);
+    expect(checkGrammar("teimasu", { written: "ています", kana: "ています" })).toBe(true);
+    expect(checkGrammar("dewaarimasen", { written: "ではありません", kana: "ではありません" })).toBe(true);
+  });
+});
+
+describe("Grammar Cards", () => {
+  it("is multiple choice until Familiar, then typed", () => {
+    expect(grammarMode(null)).toBe("choice");
+    expect(grammarMode(state({ state: State.Learning }))).toBe("choice");
+    expect(grammarMode(state({ stability: 3 }))).toBe("choice");
+    expect(grammarMode(state({ stability: 10 }))).toBe("typed");
+  });
+
+  it("offers the answer among its wrong options", () => {
+    const options = choiceOptions(example("は", "は"), () => 0.5);
+    expect(options).toHaveLength(4);
+    expect(options).toContain("は");
+    expect(new Set(options).size).toBe(4);
+  });
+
+  it("shows a different Example Sentence on each Review", () => {
+    const point = { examples: [example("は", "は"), example("が", "が"), example("も", "も")] } as GrammarPoint;
+    const shown = [0, 1, 2].map((reps) => answerText(pickExample(point, state({ reps }), () => 0)));
+    expect(shown).toEqual(["は", "が", "も"]);
+  });
+
+  it("puts Grammar Points in Lessons of 3, one Card each", () => {
+    const points = ["a", "b", "c", "d"].map((slug) => ({ cards: { grammar: `grammar:${slug}` } }));
+    const lessons = lessonsFor("grammar", "N5", points);
+    expect(itemsPerLesson("grammar")).toBe(3);
+    expect(lessons.map((l) => l.items.length)).toEqual([3, 1]);
+    expect(lessons[1].id).toBe("grammar-n5-2");
+    expect(parseLessonId("grammar-n5-2")).toEqual({ section: "grammar", level: "N5", number: 2 });
+    expect(itemCards(points[0])).toEqual(["grammar:a"]);
+  });
+
+  it("treats each Grammar Card as its own item in the Review Queue", () => {
+    expect(itemOf("grammar:te-imasu")).toBe("grammar:te-imasu");
+    expect(spreadSiblings(["grammar:a", "grammar:b"])).toEqual(["grammar:a", "grammar:b"]);
+  });
+});

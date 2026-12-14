@@ -3,7 +3,7 @@ import { LevelPage, levelMetadata, levelParams } from "@/components/study/pages"
 type Params = Promise<{ level: string }>;
 
 export function generateStaticParams() {
-  return levelParams();
+  return levelParams("vocab");
 }
 
 export function generateMetadata({ params }: { params: Params }) {
