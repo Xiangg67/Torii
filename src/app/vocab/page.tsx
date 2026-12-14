@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { SectionPlaceholder } from "@/components/SectionPlaceholder";
+import { SectionLanding } from "@/components/study/pages";
 
 export const metadata: Metadata = { title: "Vocab" };
 
 export default function VocabPage() {
-  return <SectionPlaceholder section="vocab" />;
+  return <SectionLanding section="vocab" />;
 }

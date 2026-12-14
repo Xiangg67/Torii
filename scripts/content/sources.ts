@@ -15,6 +15,8 @@ export interface Source {
   file: string;
   url: string;
   gzip?: boolean;
+  /** Read with loadBinarySource. */
+  binary?: boolean;
 }
 
 const stephenmk = (n: number): Source => ({
@@ -28,6 +30,14 @@ export const sources = {
   kanjidic: { file: "kanjidic2.xml", url: "http://www.edrdg.org/kanjidic/kanjidic2.xml.gz", gzip: true },
   jlptVocab: [5, 4, 3, 2, 1].map(stephenmk),
   // Only the `jlpt_new` field (Waller's kanji lists) is used; the WaniKani fields are ignored.
+  // Component radicals per kanji (EDRDG, CC BY-SA 4.0). Zip of EUC-JP text files.
+  kradfile: { file: "kradzip.zip", url: "http://ftp.edrdg.org/pub/Nihongo/kradzip.zip", binary: true },
+  // Stroke order (Ulrich Apel and contributors, CC BY-SA 3.0).
+  kanjivg: {
+    file: "kanjivg-20260714-main.zip",
+    url: "https://github.com/KanjiVG/kanjivg/releases/download/r20260714/kanjivg-20260714-main.zip",
+    binary: true,
+  },
   jlptKanji: {
     file: "kanji-data.json",
     url: "https://raw.githubusercontent.com/davidluzgouveia/kanji-data/master/kanji.json",
@@ -56,6 +66,25 @@ export async function loadSource(source: Source): Promise<string> {
   return bytes.toString("utf8");
 }
 
-export function sha256(text: string): string {
+/** Returns a binary source's bytes, downloading it once into the cache. */
+export async function loadBinarySource(source: Source): Promise<Uint8Array> {
+  const cached = path.join(cacheDir, source.file);
+  if (!process.argv.includes("--refresh")) {
+    try {
+      return new Uint8Array(await readFile(cached));
+    } catch {
+      // not cached yet
+    }
+  }
+  console.log(`downloading ${source.url}`);
+  const res = await fetch(source.url);
+  if (!res.ok) throw new Error(`${source.url}: HTTP ${res.status}`);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  await mkdir(cacheDir, { recursive: true });
+  await writeFile(cached, bytes);
+  return bytes;
+}
+
+export function sha256(text: string | Uint8Array): string {
   return createHash("sha256").update(text).digest("hex").slice(0, 16);
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { SectionPlaceholder } from "@/components/SectionPlaceholder";
+import { SectionLanding } from "@/components/study/pages";
 
 export const metadata: Metadata = { title: "Kanji" };
 
 export default function KanjiPage() {
-  return <SectionPlaceholder section="kanji" />;
+  return <SectionLanding section="kanji" />;
 }

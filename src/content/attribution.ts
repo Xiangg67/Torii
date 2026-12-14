@@ -29,6 +29,22 @@ export const contentAttributions: Attribution[] = [
     usedFor: "Kanji meanings, readings, stroke counts and radicals",
   },
   {
+    name: "KanjiVG",
+    author: "Ulrich Apel and contributors",
+    url: "https://kanjivg.tagaini.net",
+    licence: "CC BY-SA 3.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+    usedFor: "Kanji stroke order diagrams",
+  },
+  {
+    name: "KRADFILE",
+    author: "Electronic Dictionary Research and Development Group",
+    url: "https://www.edrdg.org/krad/kradinf.html",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    usedFor: "The parts each kanji is made of",
+  },
+  {
     name: "JLPT word and kanji lists",
     author: "Jonathan Waller (originally published at tanos.co.uk)",
     url: "https://web.archive.org/web/2024/http://www.tanos.co.uk/jlpt/",

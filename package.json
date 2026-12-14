@@ -19,7 +19,8 @@
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "ts-fsrs": "^6.0.1"
+    "ts-fsrs": "^6.0.1",
+    "wanakana": "^5.3.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -29,6 +30,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "fake-indexeddb": "^6.2.9",
+    "fflate": "^0.8.4",
     "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",

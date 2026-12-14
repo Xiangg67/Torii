@@ -1,5 +1,5 @@
 {
-  "builtAt": "2026-12-14T11:25:24.244Z",
+  "builtAt": "2026-12-14T13:04:14.153Z",
   "counts": {
     "kana": 209,
     "vocab": {
@@ -16,7 +16,7 @@
       "N2": 367,
       "N1": 1232
     },
-    "cards": 20125
+    "cards": 18735
   },
   "sources": {
     "jlpt-vocab-n5.csv": "07dc6f197b51cc07",
@@ -26,6 +26,8 @@
     "jlpt-vocab-n1.csv": "7a58f0584e9ec2b0",
     "JMdict_e.xml": "ad9554cff0b8d9ba",
     "kanji-data.json": "561b72ea9df703c5",
-    "kanjidic2.xml": "e0d486151a01d3e4"
+    "kanjidic2.xml": "e0d486151a01d3e4",
+    "kradzip.zip": "e2df44c07ed557fe",
+    "kanjivg-20260714-main.zip": "b5df6cd2bc249dd4"
   }
 }

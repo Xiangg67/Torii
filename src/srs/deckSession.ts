@@ -21,6 +21,8 @@ export function startDeckSession(
   states: ReadonlyMap<CardId, SrsState>,
   now: Date,
   newAllowance: number,
+  /** Show due Cards most overdue first; false keeps `deckOrder` (the Review Queue shuffles). */
+  sortDue = true,
 ): DeckSession {
   const t = now.getTime();
   const seen = deckOrder.filter((id) => states.has(id));
@@ -28,8 +30,8 @@ export function startDeckSession(
     .filter((id) => isShortTerm(states.get(id)!))
     .map((id) => ({ id, dueAt: Date.parse(states.get(id)!.dueAt) }));
   const due = seen
-    .filter((id) => !isShortTerm(states.get(id)!) && Date.parse(states.get(id)!.dueAt) <= t)
-    .sort((a, b) => Date.parse(states.get(a)!.dueAt) - Date.parse(states.get(b)!.dueAt));
+    .filter((id) => !isShortTerm(states.get(id)!) && Date.parse(states.get(id)!.dueAt) <= t);
+  if (sortDue) due.sort((a, b) => Date.parse(states.get(a)!.dueAt) - Date.parse(states.get(b)!.dueAt));
   const fresh = deckOrder.filter((id) => !states.has(id)).slice(0, Math.max(0, newAllowance));
   return { queue: [...due, ...fresh], learning };
 }

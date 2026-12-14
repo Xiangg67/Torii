@@ -27,3 +27,10 @@ body {
     animation: none;
   }
 }
+
+/* Furigana */
+ruby rt {
+  font-size: 0.42em;
+  color: var(--ink-soft);
+  letter-spacing: 0;
+}

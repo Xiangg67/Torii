@@ -13,14 +13,15 @@ import path from "node:path";
 import { findMissingCardIds, kanjiCardId, parseIdList, vocabCardId } from "../../src/content/cardIds";
 import { alignFurigana } from "../../src/content/furigana";
 import { hasKanji, isKanji } from "../../src/content/japanese";
-import type { CardId, ContentManifest, JlptLevel, KanjiEntry, VocabWord } from "../../src/content/types";
+import type { CardId, CardIndex, ContentManifest, JlptLevel, KanjiEntry, StrokeOrder, VocabWord } from "../../src/content/types";
 import { jlptLevels } from "../../src/content/types";
 import { parseCsv } from "./csv";
 import { commonWordPairs, frequencyScore, parseJmdict, type JmdictEntry } from "./jmdict";
 import { buildKanaDecks } from "./kana";
 import { parseKanjidic } from "./kanjidic";
 import { baseReadings, chooseMainReading } from "./mainReading";
-import { loadSource, root, sha256, sources } from "./sources";
+import { readKanjiVg, readKradzip } from "./kanjiExtras";
+import { loadBinarySource, loadSource, root, sha256, sources } from "./sources";
 
 const outDir = path.join(root, "public/content");
 const report: string[] = [];
@@ -91,6 +92,12 @@ function buildVocab(
       .map((k) => k.text)
       .slice(0, 3);
 
+    // A word usually written in kana is shown in kana, with its kanji form as another form.
+    const usuallyKana = e.senses[0]?.misc.includes("uk") ?? false;
+    if (usuallyKana && word !== reading) {
+      otherForms.unshift(word);
+      word = reading;
+    }
     let furigana: VocabWord["furigana"] = null;
     if (hasKanji(word)) {
       furigana = alignFurigana(word, reading, readingsOf);
@@ -109,10 +116,13 @@ function buildVocab(
       reading,
       otherReadings,
       otherForms,
-      usuallyKana: e.senses[0]?.misc.includes("uk") ?? false,
+      usuallyKana,
       furigana,
       senses: e.senses,
-      cards: { meaning: vocabCardId(c.id, "meaning"), reading: vocabCardId(c.id, "reading") },
+      // A word shown in kana has nothing to read, so it has only a meaning Card.
+      cards: furigana
+        ? { meaning: vocabCardId(c.id, "meaning"), reading: vocabCardId(c.id, "reading") }
+        : { meaning: vocabCardId(c.id, "meaning") },
       order: c.order,
       freq: frequencyScore(pri),
     });
@@ -158,6 +168,13 @@ async function main() {
   const bases = new Map([...kanjidic.values()].map((k) => [k.literal, baseReadings(k.on, k.kun)]));
   const readingsOf = (k: string) => bases.get(k)?.map((b) => b.kana) ?? [];
 
+  const kradzip = await loadBinarySource(sources.kradfile);
+  hashes[sources.kradfile.file] = sha256(kradzip);
+  const components = readKradzip(kradzip);
+  const kanjivg = await loadBinarySource(sources.kanjivg);
+  hashes[sources.kanjivg.file] = sha256(kanjivg);
+  const strokeOrders = readKanjiVg(kanjivg, new Set(kanjiLevels.keys()));
+
   // Kana
   const kanaDecks = buildKanaDecks();
 
@@ -188,7 +205,9 @@ async function main() {
       strokes: k.strokes,
       freq: k.freq,
       radical: k.radical,
-      meanings: { en: k.meanings },
+      components: (components.get(literal) ?? []).filter((c) => c !== literal),
+      // KANJIDIC2 also describes radicals ("one radical (no.1)"); those aren't meanings to test.
+      meanings: { en: k.meanings.filter((m) => !/\bradical \(no\.?\s*\d+\)/.test(m)) },
       on: k.on,
       kun: k.kun,
       mainReading: main,
@@ -207,16 +226,20 @@ async function main() {
   // Card IDs (ADR 0007)
   const built: CardId[] = [
     ...kanaDecks.flatMap((d) => d.cards.map((c) => c.id)),
-    ...vocab.flatMap((w) => [w.cards.meaning, w.cards.reading]),
+    ...vocab.flatMap((w) => (w.cards.reading ? [w.cards.meaning, w.cards.reading] : [w.cards.meaning])),
     ...kanji.flatMap((k) => [k.cards.meaning, k.cards.reading]),
   ];
-  const dupes = built.filter((id, i) => built.indexOf(id) !== i);
+  const seenIds = new Set<CardId>();
+  const dupes = built.filter((id) => seenIds.has(id) || !seenIds.add(id));
   if (dupes.length) throw new Error(`Duplicate Card IDs: ${dupes.slice(0, 10).join(", ")}`);
   const lockPath = path.join(root, "content/card-ids.lock");
   const published = parseIdList(await readFile(lockPath, "utf8").catch(() => ""));
   const retired = parseIdList(await readFile(path.join(root, "content/retired-card-ids.txt"), "utf8"));
   const missing = findMissingCardIds(published, built, retired);
   if (missing.length) {
+    const listPath = path.join(root, ".cache/missing-card-ids.txt");
+    await writeFile(listPath, missing.join("\n") + "\n");
+    console.error(`(full list in ${path.relative(root, listPath)})`);
     console.error(
       `\n${missing.length} published Card IDs are missing from this build:\n  ${missing.slice(0, 30).join("\n  ")}\n\n` +
         "Learners' progress points at these IDs. Fix the source mapping, or if the entry was really\n" +
@@ -229,6 +252,12 @@ async function main() {
   const lines = (items: unknown[]) => `[\n${items.map((i) => JSON.stringify(i)).join(",\n")}\n]\n`;
   await mkdir(path.join(outDir, "vocab"), { recursive: true });
   await mkdir(path.join(outDir, "kanji"), { recursive: true });
+  await mkdir(path.join(outDir, "strokes"), { recursive: true });
+  const missingStrokes = kanji.filter((k) => !strokeOrders.has(k.literal)).map((k) => k.literal);
+  if (missingStrokes.length) note("Kanji", `KanjiVG has no stroke order for ${missingStrokes.join(" ")}`);
+  const noComponents = kanji.filter((k) => !components.has(k.literal)).map((k) => k.literal);
+  if (noComponents.length) note("Kanji", `KRADFILE has no components for ${noComponents.join(" ")}`);
+  const index: CardIndex = { vocab: {} as CardIndex["vocab"], kanaWords: [], kanji: {} as CardIndex["kanji"] };
   await writeFile(path.join(outDir, "kana.json"), JSON.stringify(kanaDecks, null, 1) + "\n");
   const counts = { vocab: {} as Record<JlptLevel, number>, kanji: {} as Record<JlptLevel, number> };
   for (const level of jlptLevels) {
@@ -238,7 +267,14 @@ async function main() {
     counts.kanji[level] = k.length;
     await writeFile(path.join(outDir, "vocab", `${level.toLowerCase()}.json`), lines(v));
     await writeFile(path.join(outDir, "kanji", `${level.toLowerCase()}.json`), lines(k));
+    const strokes: Record<string, StrokeOrder> = {};
+    for (const e of k) if (strokeOrders.has(e.literal)) strokes[e.literal] = strokeOrders.get(e.literal)!;
+    await writeFile(path.join(outDir, "strokes", `${level.toLowerCase()}.json`), JSON.stringify(strokes) + "\n");
+    index.vocab[level] = v.map((w) => w.jmdictId);
+    index.kanaWords.push(...v.filter((w) => !w.cards.reading).map((w) => w.jmdictId));
+    index.kanji[level] = k.map((e) => e.literal).join("");
   }
+  await writeFile(path.join(outDir, "card-index.json"), JSON.stringify(index) + "\n");
   const manifest: ContentManifest = {
     builtAt: new Date().toISOString(),
     counts: { kana: kanaDecks.reduce((n, d) => n + d.cards.length, 0), ...counts, cards: built.length },

@@ -7,3 +7,4 @@ A Card ID is built from its source's own key, never from its position in a list:
 - A word's JMdict entry ID is part of its identity. If JMdict merges or deletes an entry, the build stops and someone must decide whether to retire the old ID or map it to the new one.
 - A word appears once, at the easiest JLPT Level that lists it, because its Card IDs can't depend on its Level.
 - The lock file only grows, and an ID is never reused.
+- Before launch, words shown in kana lost their reading Card (there is nothing to read). Their 1,390 reading Card IDs were retired, never served to a Learner, and can't come back under the same IDs.
