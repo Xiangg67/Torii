@@ -1,0 +1,38 @@
+{
+  "name": "torii",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm run images && next dev",
+    "build": "npm run images && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "images": "tsx scripts/themes/build-theme-images.ts",
+    "photos:fetch": "tsx scripts/themes/fetch-placeholder-photos.ts",
+    "content": "tsx scripts/content/build.ts"
+  },
+  "dependencies": {
+    "idb": "^8.0.4",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ts-fsrs": "^6.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "fake-indexeddb": "^6.2.9",
+    "sharp": "^0.35.6",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

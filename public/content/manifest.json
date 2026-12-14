@@ -1,0 +1,31 @@
+{
+  "builtAt": "2026-12-14T11:25:24.244Z",
+  "counts": {
+    "kana": 209,
+    "vocab": {
+      "N5": 667,
+      "N4": 630,
+      "N3": 1651,
+      "N2": 1738,
+      "N1": 3061
+    },
+    "kanji": {
+      "N5": 79,
+      "N4": 166,
+      "N3": 367,
+      "N2": 367,
+      "N1": 1232
+    },
+    "cards": 20125
+  },
+  "sources": {
+    "jlpt-vocab-n5.csv": "07dc6f197b51cc07",
+    "jlpt-vocab-n4.csv": "a14dcc7fdc02259b",
+    "jlpt-vocab-n3.csv": "bd4d68c59cfee861",
+    "jlpt-vocab-n2.csv": "42a4413326e857d7",
+    "jlpt-vocab-n1.csv": "7a58f0584e9ec2b0",
+    "JMdict_e.xml": "ad9554cff0b8d9ba",
+    "kanji-data.json": "561b72ea9df703c5",
+    "kanjidic2.xml": "e0d486151a01d3e4"
+  }
+}

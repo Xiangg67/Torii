@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@import "../styles/tokens.css";
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Japanese text: no synthetic italics, slightly looser leading. */
+:lang(ja) {
+  font-style: normal;
+  line-height: 1.7;
+}
+
+/* A card shaking when the Learner gives a right answer of the wrong kind. */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.animate-shake {
+  animation: shake 0.35s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake {
+    animation: none;
+  }
+}

@@ -1,0 +1,3 @@
+# Card IDs that were published but no longer exist in the content, one per line.
+# A Card ID is never reused. Add an ID here only when its source entry was really
+# removed or merged (e.g. JMdict deleted an entry), with a comment saying why.

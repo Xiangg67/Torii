@@ -1,0 +1,78 @@
+/*
+ * Torii design tokens: the one place for shared colours, fonts and spacing.
+ * Per-Theme accents live in src/themes/themes.ts (ThemeScope writes them into
+ * --accent-light / --accent-dark); everything else is here.
+ */
+
+:root {
+  /* Paper and ink */
+  --paper: #f6f1e7;
+  --paper-raised: #fffdf8;
+  --ink: #1f1a16;
+  --ink-soft: #5b524a;
+  --line: #ded5c6;
+  /* Hanko stamp red: the same on every Theme */
+  --hanko: #c8361f;
+  --on-hanko: #fff8f0;
+  /* Answer feedback */
+  --good: #2f6b3a;
+  --bad: #a3271b;
+  /* Fallback accent (Home's) outside any Theme */
+  --accent-light: #b3301e;
+  --accent-dark: #f08a6c;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16130f;
+    --paper-raised: #211d18;
+    --ink: #f1ebe2;
+    --ink-soft: #b5aba0;
+    --line: #3a332c;
+    --hanko: #d9452c;
+    --good: #8fd19b;
+    --bad: #f39a8c;
+    color-scheme: dark;
+  }
+}
+
+/* Each Theme scope re-resolves --accent from its own light/dark pair. */
+:root,
+[data-theme] {
+  --accent: var(--accent-light);
+  --on-accent: var(--on-accent-light, #ffffff);
+}
+@media (prefers-color-scheme: dark) {
+  :root,
+  [data-theme] {
+    --accent: var(--accent-dark);
+    --on-accent: #16130f;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-hanko: var(--hanko);
+  --color-on-hanko: var(--on-hanko);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+
+  /* Fonts (loaded in src/app/layout.tsx) */
+  --font-sans: var(--font-latin-src), var(--font-jp-src), system-ui, sans-serif;
+  --font-display: var(--font-latin-src), system-ui, sans-serif;
+  --font-jp: var(--font-jp-src), "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-kana: var(--font-kana-src), var(--font-jp-src), serif;
+
+  /* Poster small capitals: spaced out */
+  --tracking-poster: 0.32em;
+  /* Poster title */
+  --text-poster: clamp(3.5rem, 11vw, 8.5rem);
+  --text-poster--line-height: 0.9;
+}

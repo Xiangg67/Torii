@@ -1,0 +1,270 @@
+/**
+ * Content pipeline (ADR 0005, ADR 0007).
+ *
+ *   npm run content            build from cached sources (downloads them the first time)
+ *   npm run content -- --refresh   re-download every source first
+ *
+ * Writes public/content/** and content/build-report.md, and checks every Card ID
+ * ever published (content/card-ids.lock) still exists, so progress never points
+ * at a missing Card.
+ */
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { findMissingCardIds, kanjiCardId, parseIdList, vocabCardId } from "../../src/content/cardIds";
+import { alignFurigana } from "../../src/content/furigana";
+import { hasKanji, isKanji } from "../../src/content/japanese";
+import type { CardId, ContentManifest, JlptLevel, KanjiEntry, VocabWord } from "../../src/content/types";
+import { jlptLevels } from "../../src/content/types";
+import { parseCsv } from "./csv";
+import { commonWordPairs, frequencyScore, parseJmdict, type JmdictEntry } from "./jmdict";
+import { buildKanaDecks } from "./kana";
+import { parseKanjidic } from "./kanjidic";
+import { baseReadings, chooseMainReading } from "./mainReading";
+import { loadSource, root, sha256, sources } from "./sources";
+
+const outDir = path.join(root, "public/content");
+const report: string[] = [];
+const note = (section: string, line: string) => report.push(`- **${section}**: ${line}`);
+
+/** Forms that should not be shown: rarely used, search-only, outdated or irregular. */
+const hiddenInf = new Set(["rK", "sK", "oK", "iK", "ik", "ok", "sk"]);
+
+interface CsvWord {
+  id: number;
+  level: JlptLevel;
+  order: number;
+  kana: string;
+  kanji: string;
+  extraReadings: Set<string>;
+}
+
+async function loadVocabLists(hashes: Record<string, string>): Promise<Map<number, CsvWord>> {
+  const words = new Map<number, CsvWord>();
+  let order = 0;
+  // N5 first, so a word on several lists keeps its easiest JLPT Level.
+  for (const [i, src] of sources.jlptVocab.entries()) {
+    const level = jlptLevels[i];
+    const text = await loadSource(src);
+    hashes[src.file] = sha256(text);
+    for (const row of parseCsv(text)) {
+      const id = Number(row.jmdict_seq);
+      const existing = words.get(id);
+      if (existing) {
+        if (row.kana !== existing.kana) existing.extraReadings.add(row.kana);
+        continue;
+      }
+      words.set(id, { id, level, order: order++, kana: row.kana, kanji: row.kanji, extraReadings: new Set() });
+    }
+  }
+  return words;
+}
+
+function buildVocab(
+  csv: Map<number, CsvWord>,
+  jmdict: Map<number, JmdictEntry>,
+  readingsOf: (k: string) => string[],
+): VocabWord[] {
+  const words: (VocabWord & { order: number; freq: number })[] = [];
+  let unsplit = 0;
+  for (const c of csv.values()) {
+    const e = jmdict.get(c.id);
+    if (!e) {
+      note("Vocab", `JMdict has no entry ${c.id} (${c.kanji || c.kana}); skipped`);
+      continue;
+    }
+    let word = c.kanji || c.kana;
+    const kForm = e.kanji.find((k) => k.text === word);
+    if (c.kanji && !kForm) {
+      const fallback = e.kanji.find((k) => !k.inf.some((i) => hiddenInf.has(i)));
+      note("Vocab", `${c.id}: form ${c.kanji} is not in JMdict; using ${fallback?.text ?? c.kana}`);
+      word = fallback?.text ?? c.kana;
+    }
+    let reading = c.kana;
+    if (!e.readings.some((r) => r.text === reading)) {
+      note("Vocab", `${c.id}: reading ${c.kana} is not in JMdict; using ${e.readings[0].text}`);
+      reading = e.readings[0].text;
+    }
+    const goodReadings = e.readings.filter((r) => !r.inf.some((i) => hiddenInf.has(i))).map((r) => r.text);
+    const otherReadings = [...new Set([...c.extraReadings, ...goodReadings])].filter((r) => r !== reading);
+    const otherForms = e.kanji
+      .filter((k) => k.text !== word && !k.inf.some((i) => hiddenInf.has(i)))
+      .map((k) => k.text)
+      .slice(0, 3);
+
+    let furigana: VocabWord["furigana"] = null;
+    if (hasKanji(word)) {
+      furigana = alignFurigana(word, reading, readingsOf);
+      if (!furigana) {
+        unsplit++;
+        furigana = [{ text: word, reading }];
+      }
+    }
+    const pri = (e.kanji.find((k) => k.text === word) ?? e.readings.find((r) => r.text === reading))?.pri ?? [];
+    words.push({
+      id: `vocab:${c.id}`,
+      jmdictId: c.id,
+      level: c.level,
+      rank: 0,
+      word,
+      reading,
+      otherReadings,
+      otherForms,
+      usuallyKana: e.senses[0]?.misc.includes("uk") ?? false,
+      furigana,
+      senses: e.senses,
+      cards: { meaning: vocabCardId(c.id, "meaning"), reading: vocabCardId(c.id, "reading") },
+      order: c.order,
+      freq: frequencyScore(pri),
+    });
+  }
+  note("Vocab", `${unsplit} words have readings that can't be split kanji by kanji (e.g. 今日); their furigana covers the whole word`);
+  // Ordered by JLPT Level, then frequency, then the list's own order.
+  return jlptLevels.flatMap((level) =>
+    words
+      .filter((w) => w.level === level)
+      .sort((a, b) => a.freq - b.freq || a.order - b.order)
+      .map((w, rank) => {
+        const { order, freq, ...word } = w;
+        void order;
+        void freq;
+        return { ...word, rank };
+      }),
+  );
+}
+
+async function main() {
+  const hashes: Record<string, string> = {};
+
+  // Sources
+  const csv = await loadVocabLists(hashes);
+  const jmdictXml = await loadSource(sources.jmdict);
+  hashes[sources.jmdict.file] = sha256(jmdictXml);
+  const jmdict = parseJmdict(jmdictXml, new Set(csv.keys()));
+
+  const kanjiDataText = await loadSource(sources.jlptKanji);
+  hashes[sources.jlptKanji.file] = sha256(kanjiDataText);
+  const kanjiLevels = new Map<string, JlptLevel>();
+  for (const [literal, v] of Object.entries(JSON.parse(kanjiDataText) as Record<string, { jlpt_new: number | null }>)) {
+    if (v.jlpt_new) kanjiLevels.set(literal, `N${v.jlpt_new}` as JlptLevel);
+  }
+
+  const commonWords = commonWordPairs(jmdictXml);
+  const vocabChars = new Set(
+    [...[...csv.values()].map((w) => w.kanji), ...commonWords.map((w) => w.word)].flatMap((w) => [...w].filter(isKanji)),
+  );
+  const kanjidicXml = await loadSource(sources.kanjidic);
+  hashes[sources.kanjidic.file] = sha256(kanjidicXml);
+  const kanjidic = parseKanjidic(kanjidicXml, new Set([...kanjiLevels.keys(), ...vocabChars]));
+  const bases = new Map([...kanjidic.values()].map((k) => [k.literal, baseReadings(k.on, k.kun)]));
+  const readingsOf = (k: string) => bases.get(k)?.map((b) => b.kana) ?? [];
+
+  // Kana
+  const kanaDecks = buildKanaDecks();
+
+  // Vocab
+  const vocab = buildVocab(csv, jmdict, readingsOf);
+
+  // Kanji
+  const overrides: Record<string, string> = JSON.parse(
+    await readFile(path.join(root, "content/overrides/kanji-main-reading.json"), "utf8"),
+  );
+  // Main readings are counted over every common JMdict word, not just the JLPT lists,
+  // so compounds (二月, 九月) weigh in and not only counting words (二つ, 九つ).
+  const wordsByKanji = new Map<string, { word: string; reading: string }[]>();
+  for (const w of commonWords) for (const ch of new Set(w.word)) wordsByKanji.set(ch, [...(wordsByKanji.get(ch) ?? []), w]);
+  const kanjiUnsorted: KanjiEntry[] = [];
+  for (const [literal, level] of kanjiLevels) {
+    const k = kanjidic.get(literal);
+    if (!k) {
+      note("Kanji", `${literal} is not in KANJIDIC2; skipped`);
+      continue;
+    }
+    const main = chooseMainReading(literal, bases.get(literal)!, wordsByKanji.get(literal) ?? [], readingsOf, overrides[literal]);
+    kanjiUnsorted.push({
+      id: `kanji:${literal}`,
+      literal,
+      level,
+      rank: 0,
+      strokes: k.strokes,
+      freq: k.freq,
+      radical: k.radical,
+      meanings: { en: k.meanings },
+      on: k.on,
+      kun: k.kun,
+      mainReading: main,
+      cards: { meaning: kanjiCardId(literal, "meaning"), reading: kanjiCardId(literal, "reading") },
+    });
+  }
+  const kanji = jlptLevels.flatMap((level) =>
+    kanjiUnsorted
+      .filter((k) => k.level === level)
+      .sort((a, b) => (a.freq ?? 1e4) - (b.freq ?? 1e4) || a.literal.localeCompare(b.literal))
+      .map((k, rank) => ({ ...k, rank })),
+  );
+  const kunMain = kanji.filter((k) => k.mainReading.kind === "kun").length;
+  note("Kanji", `main reading is the kun'yomi for ${kunMain} of ${kanji.length} kanji (override in content/overrides/kanji-main-reading.json)`);
+
+  // Card IDs (ADR 0007)
+  const built: CardId[] = [
+    ...kanaDecks.flatMap((d) => d.cards.map((c) => c.id)),
+    ...vocab.flatMap((w) => [w.cards.meaning, w.cards.reading]),
+    ...kanji.flatMap((k) => [k.cards.meaning, k.cards.reading]),
+  ];
+  const dupes = built.filter((id, i) => built.indexOf(id) !== i);
+  if (dupes.length) throw new Error(`Duplicate Card IDs: ${dupes.slice(0, 10).join(", ")}`);
+  const lockPath = path.join(root, "content/card-ids.lock");
+  const published = parseIdList(await readFile(lockPath, "utf8").catch(() => ""));
+  const retired = parseIdList(await readFile(path.join(root, "content/retired-card-ids.txt"), "utf8"));
+  const missing = findMissingCardIds(published, built, retired);
+  if (missing.length) {
+    console.error(
+      `\n${missing.length} published Card IDs are missing from this build:\n  ${missing.slice(0, 30).join("\n  ")}\n\n` +
+        "Learners' progress points at these IDs. Fix the source mapping, or if the entry was really\n" +
+        "removed, list the ID in content/retired-card-ids.txt with a reason. Nothing was written.",
+    );
+    process.exit(1);
+  }
+
+  // Write
+  const lines = (items: unknown[]) => `[\n${items.map((i) => JSON.stringify(i)).join(",\n")}\n]\n`;
+  await mkdir(path.join(outDir, "vocab"), { recursive: true });
+  await mkdir(path.join(outDir, "kanji"), { recursive: true });
+  await writeFile(path.join(outDir, "kana.json"), JSON.stringify(kanaDecks, null, 1) + "\n");
+  const counts = { vocab: {} as Record<JlptLevel, number>, kanji: {} as Record<JlptLevel, number> };
+  for (const level of jlptLevels) {
+    const v = vocab.filter((w) => w.level === level);
+    const k = kanji.filter((w) => w.level === level);
+    counts.vocab[level] = v.length;
+    counts.kanji[level] = k.length;
+    await writeFile(path.join(outDir, "vocab", `${level.toLowerCase()}.json`), lines(v));
+    await writeFile(path.join(outDir, "kanji", `${level.toLowerCase()}.json`), lines(k));
+  }
+  const manifest: ContentManifest = {
+    builtAt: new Date().toISOString(),
+    counts: { kana: kanaDecks.reduce((n, d) => n + d.cards.length, 0), ...counts, cards: built.length },
+    sources: hashes,
+  };
+  await writeFile(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+
+  const added = built.filter((id) => !new Set(published).has(id));
+  await writeFile(
+    lockPath,
+    "# Every Card ID ever published. Generated by `npm run content`; commit it with the content.\n" +
+      "# Never delete lines: retire IDs in content/retired-card-ids.txt instead (ADR 0007).\n" +
+      [...new Set([...published, ...built])].sort().join("\n") +
+      "\n",
+  );
+  await writeFile(
+    path.join(root, "content/build-report.md"),
+    `# Content build report\n\nGenerated by \`npm run content\`. Read it after each rebuild.\n\n` +
+      `- Cards: ${built.length} (${added.length} new this build)\n` +
+      `- Vocab words: ${JSON.stringify(counts.vocab)}\n- Kanji: ${JSON.stringify(counts.kanji)}\n\n` +
+      `## Notes\n\n${report.join("\n")}\n`,
+  );
+  console.log(`Built ${built.length} Cards (${added.length} new). Vocab ${vocab.length}, kanji ${kanji.length}. See content/build-report.md`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
