@@ -8,6 +8,7 @@ import type { CardId } from "@/content/types";
 import type { SrsState } from "@/srs/scheduler";
 import type { StudyDay } from "@/srs/studyDay";
 import { announce, PROGRESS_SAVED } from "./events";
+import { EXPORT_FORMAT, EXPORT_VERSION, type ProgressExport } from "./portable";
 import { defaultSettings, type CardProgress, type ProgressStore, type ReviewRecord, type Settings } from "./types";
 
 export interface SyncMeta {
@@ -228,6 +229,62 @@ export class IndexedDbProgressStore implements ProgressStore {
     }
     await tx.done;
     return changed;
+  }
+
+  // ---------- Export and Import ----------
+
+  async exportProgress(now = new Date()): Promise<ProgressExport> {
+    const tx = this.db.transaction(["cards", "reviews", "settings", "meta"]);
+    const [cards, reviews, stored, meta] = await Promise.all([
+      tx.objectStore("cards").getAll(),
+      tx.objectStore("reviews").getAll(),
+      tx.objectStore("settings").get("settings"),
+      tx.objectStore("meta").get("settings") as Promise<SettingsMeta | undefined>,
+      tx.done,
+    ]);
+    const settings = stored ? { settings: stored, changedAt: meta?.changedAt ?? now.toISOString() } : null;
+    return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now.toISOString(), cards, reviews, settings };
+  }
+
+  /**
+   * Merges an export file into this device: Reviews it doesn't have are added,
+   * a Card is replaced only by a more recently reviewed copy, and settings only
+   * by newer ones. What changed waits to sync, like a new Review.
+   */
+  async importProgress(data: ProgressExport): Promise<{ reviewsAdded: number; cardsUpdated: number; settingsApplied: boolean }> {
+    const tx = this.db.transaction(["cards", "reviews", "settings", "pending", "meta"], "readwrite");
+    const stamp = nextStamp();
+    const updated = new Set<CardId>();
+    for (const card of data.cards) {
+      const local = await tx.objectStore("cards").get(card.cardId);
+      if (!local || card.reviewedAt > local.reviewedAt) {
+        await tx.objectStore("cards").put({ cardId: card.cardId, srs: card.srs, reviewedAt: card.reviewedAt });
+        updated.add(card.cardId);
+      }
+    }
+    let reviewsAdded = 0;
+    for (const r of data.reviews) {
+      const local = await tx.objectStore("reviews").get(r.id);
+      if (!local) {
+        await tx.objectStore("reviews").put(r);
+        reviewsAdded++;
+      }
+      // Sync sends a Card's state along with its pending Reviews.
+      if (!local || updated.has(r.cardId)) await tx.objectStore("pending").put(stamp, r.id);
+    }
+    let settingsApplied = false;
+    if (data.settings) {
+      const meta = ((await tx.objectStore("meta").get("settings")) as SettingsMeta | undefined) ?? emptySettingsMeta;
+      if (!meta.changedAt || data.settings.changedAt > meta.changedAt) {
+        const current = (await tx.objectStore("settings").get("settings")) ?? defaultSettings;
+        await tx.objectStore("settings").put({ ...current, ...data.settings.settings }, "settings");
+        await tx.objectStore("meta").put({ ...meta, changedAt: data.settings.changedAt }, "settings");
+        settingsApplied = true;
+      }
+    }
+    await tx.done;
+    if (reviewsAdded || updated.size || settingsApplied) announce(PROGRESS_SAVED);
+    return { reviewsAdded, cardsUpdated: updated.size, settingsApplied };
   }
 
   /** Forgets this device's progress (signing out, or deleting the Account). */

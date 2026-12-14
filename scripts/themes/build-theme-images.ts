@@ -8,6 +8,7 @@ import { mkdir, stat } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { imageWidths, themeIds, themes } from "../../src/themes/themes";
+import { buildIcons } from "./build-icons";
 
 const root = path.resolve(import.meta.dirname, "../..");
 
@@ -25,7 +26,8 @@ async function main() {
     if (!image) continue; // drawn placeholder, nothing to build
     const src = path.join(root, "assets/themes", id, image.file);
     const srcTime = await mtime(src);
-    if (srcTime === null) throw new Error(`Theme ${id}: image file not found: ${src}`);
+    if (srcTime === null)
+      throw new Error(`Theme ${id}: image file not found: ${src}`);
     const outDir = path.join(root, "public/themes", id);
     await mkdir(outDir, { recursive: true });
     for (const width of imageWidths) {
@@ -33,17 +35,25 @@ async function main() {
         const out = path.join(outDir, `image-${width}.${format}`);
         const outTime = await mtime(out);
         if (outTime !== null && outTime > srcTime) continue;
-        const pipeline = sharp(src).rotate().resize({ width, withoutEnlargement: true });
+        const pipeline = sharp(src)
+          .rotate()
+          .resize({ width, withoutEnlargement: true });
         // Illustrations keep flat colour better at higher quality.
         const q = image.kind === "illustration" ? 80 : 55;
-        await (format === "avif" ? pipeline.avif({ quality: q, effort: 4 }) : pipeline.webp({ quality: q + 17 })).toFile(out);
+        await (
+          format === "avif"
+            ? pipeline.avif({ quality: q, effort: 4 })
+            : pipeline.webp({ quality: q + 17 })
+        ).toFile(out);
         console.log(`themes/${id}/image-${width}.${format}`);
       }
     }
   }
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+main()
+  .then(buildIcons)
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });

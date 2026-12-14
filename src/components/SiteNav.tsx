@@ -8,9 +8,11 @@ import { themeStyle } from "@/themes/ThemeScope";
 
 const hrefFor = (id: ThemeId) => (id === "home" ? "/" : `/${id}`);
 
-function activeTheme(pathname: string): ThemeId {
+/** The tab to mark as current: Home on "/", a Section on its pages, none elsewhere (Account, Privacy…). */
+function activeTheme(pathname: string): ThemeId | null {
+  if (pathname === "/") return "home";
   const first = pathname.split("/")[1];
-  return (themeIds as string[]).includes(first) ? (first as ThemeId) : "home";
+  return (themeIds as string[]).includes(first) ? (first as ThemeId) : null;
 }
 
 /**

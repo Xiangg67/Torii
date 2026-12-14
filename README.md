@@ -51,6 +51,24 @@ usernames, and every page that shows it links back to Tatoeba with that credit.
 To check a point's sentences after a change, run `npm run content` and read
 `public/content/grammar/n5.json`; `content/build-report.md` notes any point with fewer than 3.
 
+## Home, privacy and installing
+
+- **Home** (`/`) asks a new Learner's Starting Point once, then shows Reviews due now and today,
+  the Streak, a seven-day review forecast and progress per JLPT Level (`src/home/dashboard.ts`).
+  The Starting Point is a setting, so it syncs; it only highlights a step on the Recommended Path
+  and marks no Cards as known.
+- **Privacy** (`/privacy`) and **Credits and licences** (`/attribution`) are linked from every
+  page's footer. Set `NEXT_PUBLIC_CONTACT_EMAIL` before launch so the privacy page has a contact.
+- **Export and Import** on `/account` save progress as a JSON file and merge one back in, by the
+  same rule as sync (`src/progress/portable.ts`). Guests need it when the address changes (ADR 0004).
+- **Analytics**: Cloudflare Web Analytics loads only when `NEXT_PUBLIC_CF_ANALYTICS_TOKEN` is set.
+  It uses no cookies, so there's no cookie banner.
+- **Installing**: `src/app/manifest.ts` plus `public/sw.js` make Torii installable. The service
+  worker only shows `/offline` when a page can't load; offline study comes after v1. Icons are
+  drawn in `src/themes/toriiIcon.ts` and built into `public/icons/` by `npm run images`. The
+  service worker is registered in production builds only. `next.config.ts` sends `/sw.js` with
+  `no-cache`; on Cloudflare Pages, put the same header in `public/_headers`.
+
 ## Study
 
 - Vocab, Kanji and Grammar: `/vocab`, `/kanji`, `/grammar`, Lesson lists at
@@ -61,8 +79,7 @@ To check a point's sentences after a change, run `npm run content` and read
   choice until the Card is Familiar, then typed (romaji turns into kana; particles may be typed as
   they sound, so "wa" counts for は). Each Review shows a different Example Sentence where it can.
 - "Report a problem" saves a Problem Report in the browser's own outbox (IndexedDB database
-  `torii-outbox`, `src/reports/outbox.ts`). Nothing is sent yet: step 6 adds the Supabase table
-  and sends what's waiting.
+  `torii-outbox`, `src/reports/outbox.ts`), which sends it to Supabase when it can (see Accounts).
 - One page serves every Lesson of a Section, rather than one page per Lesson, so the build stays
   under Cloudflare Pages' 20,000-file limit (ADR 0004).
 - All of these pages are static. Content is read at build time (`src/content/server.ts`) or

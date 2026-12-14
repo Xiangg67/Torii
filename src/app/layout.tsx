@@ -2,6 +2,9 @@ import type React from "react";
 import type { Metadata, Viewport } from "next";
 import { Geist, Klee_One, Noto_Sans_JP } from "next/font/google";
 import { AccountProvider } from "@/account/AccountProvider";
+import { Analytics } from "@/components/Analytics";
+import { ServiceWorker } from "@/components/ServiceWorker";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNav } from "@/components/SiteNav";
 import "./globals.css";
 
@@ -16,6 +19,16 @@ export const metadata: Metadata = {
   title: { default: "Torii · Learn Japanese", template: "%s · Torii" },
   description:
     "Learn Japanese from kana to JLPT N1: kana Decks, vocabulary, kanji and grammar, scheduled with FSRS. Free, no sign-up needed.",
+  applicationName: "Torii",
+  // Built by scripts/themes/build-icons.ts.
+  icons: {
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: { url: "/icons/apple-touch-icon.png", sizes: "180x180" },
+  },
+  appleWebApp: { capable: true, title: "Torii", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -37,10 +50,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <AccountProvider>
           <SiteNav />
-          <main id="main" className="flex-1 pb-20 sm:pb-0">
+          <main id="main" className="flex-1">
             {children}
           </main>
+          <SiteFooter />
         </AccountProvider>
+        <Analytics />
+        <ServiceWorker />
       </body>
     </html>
   );

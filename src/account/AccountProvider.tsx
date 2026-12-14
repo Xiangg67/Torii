@@ -153,10 +153,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     async (force = false) => {
       const db = supabase();
       if (!db) return true;
-      await syncNow();
-      if (!force && (await unsentReviews()) > 0) return false;
+      const result = await syncNow();
+      // This device's progress belongs to a different Account: it isn't ours to remove.
+      const othersData = result?.status === "other-account";
+      if (!force && !othersData && (await unsentReviews()) > 0) return false;
       await db.auth.signOut({ scope: "local" });
-      await (await guestStore()).clearAll();
+      if (!othersData) await (await guestStore()).clearAll();
       setStatus("idle");
       setLastSyncedAt(null);
       setMerged(0);
@@ -171,10 +173,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const { error } = await db.rpc("delete_my_account");
     if (error) throw error;
     await db.auth.signOut({ scope: "local" });
-    await (await guestStore()).clearAll();
+    const store = await guestStore();
+    const { accountId } = await store.getMeta();
+    // Progress here that belongs to a different Account stays.
+    if (!accountId || accountId === userId) await store.clearAll();
     setStatus("idle");
     setLastSyncedAt(null);
-  }, []);
+  }, [userId]);
 
   const value = useMemo<AccountState>(
     () => ({

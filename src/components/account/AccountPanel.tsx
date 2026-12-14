@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useAccount } from "@/account/AccountProvider";
 import { SignInForm } from "./SignInForm";
 
@@ -10,18 +10,31 @@ const primary = `${button} bg-accent text-on-accent hover:brightness-110 disable
 const secondary = `${button} border border-line font-medium hover:bg-accent/10 disabled:opacity-50`;
 const card = "rounded-2xl border border-line bg-paper-raised p-6";
 
-/** /account: sign in, or see sync status, sign out and delete the Account. */
-export function AccountPanel() {
+/**
+ * /account: sign in, or see sync status, sign out and delete the Account.
+ * `progress` (Export and Import) goes before Delete my Account.
+ */
+export function AccountPanel({ progress }: { progress?: ReactNode }) {
   const account = useAccount();
 
   if (!account.enabled) {
     return (
-      <div className={card}>
-        <p>Accounts aren&apos;t switched on for this copy of Torii. Your progress is saved in this browser.</p>
+      <div className="space-y-6">
+        <div className={card}>
+          <p>Accounts aren&apos;t switched on for this copy of Torii. Your progress is saved in this browser.</p>
+        </div>
+        {progress}
       </div>
     );
   }
-  if (account.loading) return <p className="py-10 text-center text-ink-soft">Checking whether you&apos;re signed in…</p>;
+  if (account.loading) {
+    return (
+      <div className="space-y-6">
+        <p className="py-10 text-center text-ink-soft">Checking whether you&apos;re signed in…</p>
+        {progress}
+      </div>
+    );
+  }
   if (!account.user) {
     return (
       <div className="space-y-6">
@@ -35,13 +48,14 @@ export function AccountPanel() {
             <SignInForm />
           </div>
         </div>
+        {progress}
       </div>
     );
   }
-  return <SignedIn />;
+  return <SignedIn progress={progress} />;
 }
 
-function SignedIn() {
+function SignedIn({ progress }: { progress?: ReactNode }) {
   const account = useAccount();
   const [signingOut, setSigningOut] = useState<"idle" | "busy" | { unsent: number }>("idle");
   const [deleting, setDeleting] = useState<"idle" | "confirm" | "busy" | "failed">("idle");
@@ -72,15 +86,18 @@ function SignedIn() {
 
   if (account.status === "other-account") {
     return (
-      <div className={card} role="alert">
-        <h2 className="text-xl font-semibold">This device has progress from another Account</h2>
-        <p className="mt-2 text-ink-soft">
-          Some Reviews on this device belong to a different Account and haven&apos;t been sent to it yet. To keep them, sign out, sign in
-          to that Account and let it sync. Nothing has been changed.
-        </p>
-        <button type="button" className={`mt-4 ${secondary}`} onClick={() => signOut(true)}>
-          Sign out of {account.user?.email}
-        </button>
+      <div className="space-y-6">
+        <div className={card} role="alert">
+          <h2 className="text-xl font-semibold">This device has progress from another Account</h2>
+          <p className="mt-2 text-ink-soft">
+            Some Reviews on this device belong to a different Account and haven&apos;t been sent to it yet. To keep them, sign out, sign
+            in to that Account and let it sync. You can also export them first. Nothing has been changed.
+          </p>
+          <button type="button" className={`mt-4 ${secondary}`} onClick={() => signOut(true)}>
+            Sign out of {account.user?.email}
+          </button>
+        </div>
+        {progress}
       </div>
     );
   }
@@ -131,6 +148,8 @@ function SignedIn() {
         )}
         <p className="mt-5 text-sm text-ink-soft">Signing out removes your progress from this device. It stays in your Account.</p>
       </div>
+
+      {progress}
 
       <div className={card}>
         <h2 className="text-lg font-semibold">Delete my Account</h2>

@@ -5,6 +5,7 @@
  */
 import type { CardId } from "@/content/types";
 import type { Grade, SrsLog, SrsState } from "@/srs/scheduler";
+import type { StartingPoint } from "@/domain/startingPoint";
 import type { StudyDay } from "@/srs/studyDay";
 
 export interface CardProgress {
@@ -45,6 +46,8 @@ export interface Settings {
   kanaAnswerMode: KanaAnswerMode;
   /** Speak a word or kana after its answer is shown. */
   autoPlayAudio: boolean;
+  /** What the Learner said they already know on their first visit; null until asked. */
+  startingPoint: StartingPoint | null;
 }
 
 export const defaultSettings: Settings = {
@@ -52,6 +55,7 @@ export const defaultSettings: Settings = {
   deckNewPerDay: 10,
   kanaAnswerMode: "typed",
   autoPlayAudio: true,
+  startingPoint: null,
 };
 
 export interface ProgressStore {
