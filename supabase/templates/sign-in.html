@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background:#f7f3ec;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1d1a16">
+    <div style="max-width:480px;margin:0 auto;background:#fffdf8;border:1px solid #e4ddd0;border-radius:16px;padding:28px">
+      <p style="margin:0 0 4px;font-size:22px;font-weight:600"><span style="color:#b3301e">鳥居</span> Torii</p>
+      <h1 style="font-size:20px;margin:20px 0 8px">Sign in to Torii</h1>
+      <p style="margin:0 0 20px;line-height:1.5">Open this link in the browser where you asked to sign in:</p>
+      <p style="margin:0 0 24px">
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#b3301e;color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:12px">Sign in</a>
+      </p>
+      <p style="margin:0 0 8px;line-height:1.5">Or type this code on the sign-in page, on any device:</p>
+      <p style="margin:0 0 24px;font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+      <p style="margin:0;font-size:13px;color:#6b6358;line-height:1.5">
+        The link and code work once, for an hour. If you didn't ask to sign in, you can ignore this email.
+      </p>
+    </div>
+  </body>
+</html>

@@ -1,10 +1,10 @@
 /**
- * Problem Reports (GLOSSARY.md) wait in the browser until they can be sent.
- * Step 6 adds the Supabase table and sends whatever is here; until then they
- * stay in this outbox. A separate database from progress, so it can be cleared
+ * Problem Reports (GLOSSARY.md) wait in the browser until they're sent to
+ * Supabase (src/reports/send.ts): straight away when online, or later. A separate database from progress, so it can be cleared
  * without touching a Learner's Reviews.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { announce, REPORT_SAVED } from "@/progress/events";
 
 export type ProblemKind = "explanation" | "example" | "translation" | "answer" | "other";
 
@@ -56,6 +56,7 @@ export class ProblemReportOutbox {
     if (!message) throw new Error("A Problem Report needs a message");
     const full: ProblemReport = { ...report, message, id: crypto.randomUUID(), createdAt: now.toISOString() };
     await this.db.put("reports", full);
+    announce(REPORT_SAVED);
     return full;
   }
 

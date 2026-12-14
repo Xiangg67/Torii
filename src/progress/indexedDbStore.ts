@@ -1,29 +1,98 @@
-/** Guest progress in the browser's IndexedDB (ADR 0002). */
+/**
+ * Progress in the browser's IndexedDB (ADR 0002). Guests keep it only here;
+ * for Account holders it's the local copy that the sync engine
+ * (src/account/sync.ts) keeps in step with Supabase.
+ */
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { CardId } from "@/content/types";
 import type { SrsState } from "@/srs/scheduler";
 import type { StudyDay } from "@/srs/studyDay";
+import { announce, PROGRESS_SAVED } from "./events";
 import { defaultSettings, type CardProgress, type ProgressStore, type ReviewRecord, type Settings } from "./types";
+
+export interface SyncMeta {
+  /** The Account this device's progress belongs to; null for a Guest. */
+  accountId: string | null;
+  /** Server time of the last pull. */
+  lastPulledAt: string | null;
+}
+
+interface SettingsMeta {
+  /** When the Learner last changed a setting on this device. */
+  changedAt: string | null;
+  /** The change last sent to (or taken from) the Account. */
+  pushedAt: string | null;
+}
+
+export interface SettingsChange {
+  settings: Partial<Settings>;
+  changedAt: string;
+}
+
+/** What this device has that the Account may not. */
+export interface PendingChanges {
+  reviews: ReviewRecord[];
+  /** The current state of every Card those Reviews touched. */
+  cards: CardProgress[];
+  settings: SettingsChange | null;
+  /** Internal: which version of each pending Review was read, so a newer one stays pending. */
+  stamps: Map<string, number>;
+}
+
+export interface RemoteChanges {
+  cards: CardProgress[];
+  reviews: ReviewRecord[];
+  settings: SettingsChange | null;
+}
 
 interface ToriiDB extends DBSchema {
   cards: { key: CardId; value: CardProgress };
   reviews: { key: string; value: ReviewRecord; indexes: { studyDay: StudyDay; cardId: CardId } };
   settings: { key: "settings"; value: Settings };
+  /** Review ids not yet sent to the Account, each with a change stamp. */
+  pending: { key: string; value: number };
+  meta: { key: "sync"; value: SyncMeta } | { key: "settings"; value: SettingsMeta };
 }
 
+type MetaStore = IDBPDatabase<ToriiDB>;
+
 export const DB_NAME = "torii-progress";
+
+let stampCounter = 0;
+/** Increases on every change, even within one millisecond. */
+const nextStamp = () => Date.now() * 1000 + (stampCounter = (stampCounter + 1) % 1000);
+
+const emptySync: SyncMeta = { accountId: null, lastPulledAt: null };
+const emptySettingsMeta: SettingsMeta = { changedAt: null, pushedAt: null };
 
 export class IndexedDbProgressStore implements ProgressStore {
   private constructor(private db: IDBPDatabase<ToriiDB>) {}
 
   static async open(name = DB_NAME): Promise<IndexedDbProgressStore> {
-    const db = await openDB<ToriiDB>(name, 1, {
-      upgrade(db) {
-        db.createObjectStore("cards", { keyPath: "cardId" });
-        const reviews = db.createObjectStore("reviews", { keyPath: "id" });
-        reviews.createIndex("studyDay", "studyDay");
-        reviews.createIndex("cardId", "cardId");
-        db.createObjectStore("settings");
+    const db = await openDB<ToriiDB>(name, 2, {
+      async upgrade(db, oldVersion, _newVersion, tx) {
+        if (oldVersion < 1) {
+          db.createObjectStore("cards", { keyPath: "cardId" });
+          const reviews = db.createObjectStore("reviews", { keyPath: "id" });
+          reviews.createIndex("studyDay", "studyDay");
+          reviews.createIndex("cardId", "cardId");
+          db.createObjectStore("settings");
+        }
+        if (oldVersion < 2) {
+          // Version 2 adds syncing with an Account. A Guest's earlier progress
+          // is all waiting to sync, so it joins their Account when they sign in.
+          db.createObjectStore("pending");
+          db.createObjectStore("meta");
+          const stamp = nextStamp();
+          let cursor = await tx.objectStore("reviews").openKeyCursor();
+          while (cursor) {
+            await tx.objectStore("pending").put(stamp, cursor.key);
+            cursor = await cursor.continue();
+          }
+          if (await tx.objectStore("settings").get("settings")) {
+            await tx.objectStore("meta").put({ changedAt: new Date().toISOString(), pushedAt: null }, "settings");
+          }
+        }
       },
     });
     return new IndexedDbProgressStore(db);
@@ -37,12 +106,14 @@ export class IndexedDbProgressStore implements ProgressStore {
   }
 
   async saveReview(review: ReviewRecord, state: SrsState): Promise<void> {
-    const tx = this.db.transaction(["cards", "reviews"], "readwrite");
+    const tx = this.db.transaction(["cards", "reviews", "pending"], "readwrite");
     await Promise.all([
       tx.objectStore("reviews").put(review),
       tx.objectStore("cards").put({ cardId: review.cardId, srs: state, reviewedAt: review.reviewedAt }),
+      tx.objectStore("pending").put(nextStamp(), review.id),
       tx.done,
     ]);
+    announce(PROGRESS_SAVED);
   }
 
   async getReviews(options?: { since?: StudyDay }): Promise<ReviewRecord[]> {
@@ -64,10 +135,113 @@ export class IndexedDbProgressStore implements ProgressStore {
     return { ...defaultSettings, ...(await this.db.get("settings", "settings")) };
   }
 
-  async updateSettings(patch: Partial<Settings>): Promise<Settings> {
+  async updateSettings(patch: Partial<Settings>, now = new Date()): Promise<Settings> {
     const next = { ...(await this.getSettings()), ...patch };
-    await this.db.put("settings", next, "settings");
+    const tx = this.db.transaction(["settings", "meta"], "readwrite");
+    const meta = ((await tx.objectStore("meta").get("settings")) as SettingsMeta | undefined) ?? emptySettingsMeta;
+    await Promise.all([
+      tx.objectStore("settings").put(next, "settings"),
+      tx.objectStore("meta").put({ ...meta, changedAt: now.toISOString() }, "settings"),
+      tx.done,
+    ]);
+    announce(PROGRESS_SAVED);
     return next;
+  }
+
+  // ---------- Sync ----------
+
+  async getMeta(): Promise<SyncMeta> {
+    return ((await this.db.get("meta", "sync")) as SyncMeta | undefined) ?? emptySync;
+  }
+
+  async setMeta(patch: Partial<SyncMeta>): Promise<void> {
+    await (this.db as MetaStore).put("meta", { ...(await this.getMeta()), ...patch }, "sync");
+  }
+
+  /** Reviews, Card states and settings this device hasn't sent to the Account yet. */
+  async pendingChanges(limit = Infinity): Promise<PendingChanges> {
+    const tx = this.db.transaction(["pending", "reviews", "cards", "settings", "meta"]);
+    const stamps = new Map<string, number>();
+    let cursor = await tx.objectStore("pending").openCursor();
+    while (cursor && stamps.size < limit) {
+      stamps.set(cursor.key, cursor.value);
+      cursor = await cursor.continue();
+    }
+    const reviews = (await Promise.all([...stamps.keys()].map((id) => tx.objectStore("reviews").get(id)))).filter(
+      (r): r is ReviewRecord => !!r,
+    );
+    const cardIds = [...new Set(reviews.map((r) => r.cardId))];
+    const cards = (await Promise.all(cardIds.map((id) => tx.objectStore("cards").get(id)))).filter((c): c is CardProgress => !!c);
+    const meta = ((await tx.objectStore("meta").get("settings")) as SettingsMeta | undefined) ?? emptySettingsMeta;
+    const settings =
+      meta.changedAt && meta.changedAt !== meta.pushedAt
+        ? { settings: (await tx.objectStore("settings").get("settings")) ?? {}, changedAt: meta.changedAt }
+        : null;
+    await tx.done;
+    return { reviews, cards, settings, stamps };
+  }
+
+  /** After a successful push. A Review changed since it was read stays pending. */
+  async markPushed(pushed: PendingChanges): Promise<void> {
+    const tx = this.db.transaction(["pending", "meta"], "readwrite");
+    for (const [id, stamp] of pushed.stamps) {
+      if ((await tx.objectStore("pending").get(id)) === stamp) await tx.objectStore("pending").delete(id);
+    }
+    if (pushed.settings) {
+      const meta = ((await tx.objectStore("meta").get("settings")) as SettingsMeta | undefined) ?? emptySettingsMeta;
+      await tx.objectStore("meta").put({ ...meta, pushedAt: pushed.settings.changedAt }, "settings");
+    }
+    await tx.done;
+  }
+
+  /**
+   * Another device's changes, from the Account. Every Review is kept; for each
+   * Card the most recently reviewed copy wins; newer settings win.
+   * Returns whether anything here changed.
+   */
+  async applyRemote(remote: RemoteChanges): Promise<boolean> {
+    const tx = this.db.transaction(["cards", "reviews", "settings", "meta"], "readwrite");
+    let changed = false;
+    for (const card of remote.cards) {
+      const local = await tx.objectStore("cards").get(card.cardId);
+      if (!local || card.reviewedAt > local.reviewedAt) {
+        await tx.objectStore("cards").put(card);
+        changed = true;
+      }
+    }
+    for (const r of remote.reviews) {
+      const local = await tx.objectStore("reviews").get(r.id);
+      // An Override on this device that hasn't been pushed yet stays.
+      if (!local || (r.override && !local.override)) {
+        await tx.objectStore("reviews").put(r);
+        changed = true;
+      }
+    }
+    if (remote.settings) {
+      const meta = ((await tx.objectStore("meta").get("settings")) as SettingsMeta | undefined) ?? emptySettingsMeta;
+      if (!meta.changedAt || remote.settings.changedAt > meta.changedAt) {
+        const current = (await tx.objectStore("settings").get("settings")) ?? defaultSettings;
+        await tx.objectStore("settings").put({ ...current, ...remote.settings.settings }, "settings");
+        await tx.objectStore("meta").put({ changedAt: remote.settings.changedAt, pushedAt: remote.settings.changedAt }, "settings");
+        changed = true;
+      }
+    }
+    await tx.done;
+    return changed;
+  }
+
+  /** Forgets this device's progress (signing out, or deleting the Account). */
+  async clearAll(): Promise<void> {
+    const tx = this.db.transaction(["cards", "reviews", "settings", "pending", "meta"], "readwrite");
+    await Promise.all([
+      tx.objectStore("cards").clear(),
+      tx.objectStore("reviews").clear(),
+      tx.objectStore("settings").clear(),
+      tx.objectStore("pending").clear(),
+      tx.objectStore("meta").clear(),
+      tx.done,
+    ]);
+    announce(PROGRESS_SAVED);
   }
 
   close() {

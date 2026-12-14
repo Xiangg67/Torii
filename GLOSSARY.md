@@ -13,7 +13,7 @@ A Learner without an Account, whose progress lives only in their current browser
 _Avoid_: Anonymous user, visitor
 
 **Account**:
-A Learner's sign-in identity, which keeps their progress safe and in sync across devices.
+A Learner's sign-in identity, which keeps their progress safe and in sync across devices. When a Guest signs in, their progress joins the Account: every Review is kept, and for each Card the most recently reviewed copy wins.
 _Avoid_: Profile, login
 
 **Section**:

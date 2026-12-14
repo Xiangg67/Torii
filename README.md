@@ -9,6 +9,7 @@ Design decisions live in [GLOSSARY.md](GLOSSARY.md) and [docs/adr](docs/adr).
 npm install
 npm run dev        # builds the Theme images, then starts Next.js on http://localhost:3000
 npm test           # unit tests (Vitest)
+npm run test:db    # database tests, against the local Supabase (see Accounts)
 npm run typecheck
 npm run lint
 npm run build
@@ -66,6 +67,56 @@ To check a point's sentences after a change, run `npm run content` and read
   under Cloudflare Pages' 20,000-file limit (ADR 0004).
 - All of these pages are static. Content is read at build time (`src/content/server.ts`) or
   fetched in the browser (`src/content/client.ts`); progress stays in IndexedDB for Guests.
+
+## Accounts
+
+Guests need nothing: progress lives in the browser's IndexedDB (ADR 0002). An Account keeps it in
+Supabase too (ADR 0005). Without `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` the
+site runs Guest-only; see `.env.example`.
+
+- **Sync** (`src/account/sync.ts`): the browser's copy stays the one the app reads and writes. When
+  signed in, new Reviews are pushed a few seconds after they're made (and when the tab is hidden),
+  and changes from other devices are pulled when a page loads. Every Review is kept, matched by its
+  UUID; for each Card the most recently reviewed copy wins; the newest settings win. The same rule
+  merges a Guest's progress into their Account the first time they sign in.
+- **Sign-in** happens in the browser (supabase-js, PKCE), so every page stays static. The email
+  carries a link (for this browser) and a 6-digit code (for any device). Google sign-in shows once
+  `NEXT_PUBLIC_GOOGLE_SIGN_IN=1`.
+- **Signing out** sends anything unsent, then removes progress from that device. **Delete my
+  Account** (on `/account`) deletes the Account and its progress; Problem Reports stay, unlinked.
+- **Problem Reports** wait in the browser's outbox and are sent through `submit_problem_report`:
+  10 a day per Account, or per Guest network address (stored only as a daily hash), and at most 500
+  a day from all Guests together. Read them in the Supabase dashboard (table `problem_reports`).
+- **Database**: `supabase/migrations/`. Every table with a Learner's data has Row Level Security.
+
+### Local Supabase
+
+Needs Docker Desktop (on Windows, with WSL 2).
+
+```sh
+npx supabase start      # first run downloads the Supabase images
+npx supabase status     # copy the API URL and anon key into .env.local
+npm run test:db         # database tests: Row Level Security, sync, report limits, account deletion
+```
+
+Sign-in emails go to the local inbox at http://127.0.0.1:54324. Auth redirects are set for the dev
+server on port 3100 (`supabase/config.jsonc`).
+
+### Hosted Supabase (before launch)
+
+1. Create a project at supabase.com. Link it and apply the migrations:
+   `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
+2. Put its URL and anon key in the host's environment variables (never the service role key).
+3. **Auth → URL Configuration**: Site URL = the site's address; add `<address>/auth/callback` to the
+   redirect URLs. When the custom domain arrives, add it here too (ADR 0004).
+4. **Email through Resend**: in Resend, verify the sending domain and create an API key; in Supabase
+   **Auth → SMTP Settings**, host `smtp.resend.com`, port 465, user `resend`, password = that key.
+   Then raise the email rate limit under **Auth → Rate Limits**.
+5. **Email template**: paste `supabase/templates/sign-in.html` into both the "Magic Link" and
+   "Confirm signup" templates, so emails include the 6-digit code.
+6. **Google**: create an OAuth client (Web) in Google Cloud, with the redirect URI Supabase shows under
+   **Auth → Providers → Google**; paste its client ID and secret there; then set
+   `NEXT_PUBLIC_GOOGLE_SIGN_IN=1`.
 
 ## Themes
 

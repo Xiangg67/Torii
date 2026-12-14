@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AccountLink } from "@/components/account/AccountLink";
 import { themes, themeIds, type ThemeId } from "@/themes/themes";
 import { themeStyle } from "@/themes/ThemeScope";
 
@@ -48,6 +49,9 @@ export function SiteNav() {
               ))}
             </ul>
           </nav>
+          <div className="ml-auto sm:ml-0">
+            <AccountLink />
+          </div>
         </div>
       </header>
 

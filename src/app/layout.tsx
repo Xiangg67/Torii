@@ -1,6 +1,7 @@
 import type React from "react";
 import type { Metadata, Viewport } from "next";
 import { Geist, Klee_One, Noto_Sans_JP } from "next/font/google";
+import { AccountProvider } from "@/account/AccountProvider";
 import { SiteNav } from "@/components/SiteNav";
 import "./globals.css";
 
@@ -34,10 +35,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <SiteNav />
-        <main id="main" className="flex-1 pb-20 sm:pb-0">
-          {children}
-        </main>
+        <AccountProvider>
+          <SiteNav />
+          <main id="main" className="flex-1 pb-20 sm:pb-0">
+            {children}
+          </main>
+        </AccountProvider>
       </body>
     </html>
   );

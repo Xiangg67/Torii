@@ -10,11 +10,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:db": "vitest run --config vitest.db.config.mts",
     "images": "tsx scripts/themes/build-theme-images.ts",
     "photos:fetch": "tsx scripts/themes/fetch-placeholder-photos.ts",
     "content": "tsx scripts/content/build.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "idb": "^8.0.4",
     "next": "16.5.1",
     "react": "19.3.1",
@@ -35,6 +37,7 @@
     "kuromoji": "^0.1.2",
     "seek-bzip": "^2.0.0",
     "sharp": "^0.35.6",
+    "supabase": "^3.6.0",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5",
