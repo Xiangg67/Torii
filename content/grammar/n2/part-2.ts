@@ -45,8 +45,10 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [pos("名詞")], blank: [word("によって"), particle("は")] },
     en: /\b(some|sometimes|depending)\b/i,
-    prefer: [8586645, 145905, 1031915, 942212, 2257377, 123775, 79493, 121341],
-    skip: [145265, 9676068, 74911, 150680, 209450, 175099],
+    prefer: [8586645, 145905, 1031915, 942212, 2257377, 145265, 79493, 121341],
+    readings: { 145265: { 年: "ねん" } },
+    // 123775: 刃物を教え込む isn't natural Japanese.
+    skip: [123775, 9676068, 74911, 150680, 209450, 175099],
     choices: ["にとっては", "にしては", "にわたっては"],
   },
   {
@@ -86,8 +88,9 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [plainEnd], blank: [word("として"), particle("も")] },
     en: /\b(even|if|no matter|granting|granted|supposing)\b/i,
-    prefer: [1889604, 4214960, 204062, 869807, 188192, 203570, 143598, 205864],
-    skip: [10926537, 203561],
+    prefer: [1889604, 4214960, 939176, 869807, 188192, 203570, 143598, 205864],
+    // 204062: からには fits as well, and the English has no "even if".
+    skip: [10926537, 203561, 204062],
     choices: ["からには", "どころか", "おかげで"],
   },
   {
@@ -106,9 +109,9 @@ export const points: GrammarSource[] = [
     match: { before: [pastTa], blank: [word("ところ"), word("で")], after: [not(word("は", "す"))] },
     require: says(/無駄|ない|なら|しょうが/),
     en: /\b(no|not|nothing|never|won't|don't|can't|useless|pointless)\b/i,
-    prefer: [9152795, 1889593, 118532, 9434779, 189386, 10068230],
-    // The first four get a wrong reading (何の as なにの, 一票, 話).
-    skip: [10888782, 9647806, 167605, 179204, 202882, 162714, 154452, 6855697, 9596892, 6466448, 125878, 165847],
+    prefer: [9152795, 10888782, 1889593, 167605, 118532, 9434779, 9647806, 189386],
+    readings: { 167605: { 一: "いっ", 票: "ぴょう" } },
+    skip: [179204, 202882, 162714, 154452, 6855697, 9596892, 6466448, 125878, 165847],
     choices: ["とたんに", "からには", "ついでに"],
   },
   {
@@ -126,7 +129,7 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [particle("に")], blank: [all(pos("動詞"), base("かかわる", "関わる")), word("ず")] },
     en: /\b(regardless|whether|irrespective|rain or shine|like it or not)\b/i,
-    prefer: [121782, 1230892, 74784, 206744, 195187, 88748, 173765, 142998],
+    prefer: [121782, 1230892, 74784, 125054, 195187, 88748, 173766, 143216],
     skip: [1179403, 179669, 85895, 13428542],
     choices: ["基づいて", "わたって", "応じて"],
   },
@@ -140,12 +143,13 @@ export const points: GrammarSource[] = [
       "It goes with nouns that cover a range, such as 年齢 (age), 国籍 (nationality) and 季節 (season), and with pairs such as 男女 (men and women) and 昼夜 (day and night).",
     ],
     notes: [
-      "It's close to にかかわらず, but only follows nouns. It's common in notices, adverts and the news.",
+      "It's close to にかかわらず, but it follows nouns, not a pair of verbs such as 行く行かない. It's common in notices, adverts and the news.",
       "のいかんを問わず is a very formal extension: \"whatever the … may be\".",
+      "を is sometimes dropped after a pair or a range: 昼夜問わず, day or night.",
     ],
-    match: { before: [particle("を")], blank: [all(pos("動詞"), base("問う")), word("ず")] },
-    prefer: [121778, 151017, 629091, 210037, 77331],
-    skip: [121342],
+    match: { before: [any(particle("を"), word("国内外"))], blank: [all(pos("動詞"), base("問う")), word("ず")] },
+    prefer: [121778, 151017, 629091, 210037, 4292692, 121342, 77331],
+    readings: { 4292692: { 行っ: "いっ" }, 121342: { 万: "ばん" } },
     choices: ["めぐって", "込めて", "除いて"],
   },
   {
@@ -155,16 +159,15 @@ export const points: GrammarSource[] = [
     formation: ["Noun + はともかく", "Question clause + か(どうか) + はともかく"],
     explanation: [
       "はともかく puts one matter to the side so that you can get to the one that counts. 値段はともかく、味は最高だ means \"never mind the price, the taste is superb\".",
-      "The thing set aside isn't denied. It may even be a weak point that you'd rather not discuss, as with the price above. The second half usually takes は too, because the two are being compared.",
+      "The thing set aside isn't denied. It may even be a weak point that you'd rather not discuss, as with the price above. The second half often takes は too, because the two are being compared.",
     ],
     notes: [
       "冗談はともかく is a set phrase for getting back to business: \"joking aside\".",
       "ともかく at the start of a sentence is an adverb: \"anyway\", \"in any case\".",
     ],
     match: { blank: [particle("は"), word("ともかく")] },
-    prefer: [183637, 12574119],
-    // 超常的 gets a wrong reading in this one.
-    skip: [75996],
+    prefer: [183637, 12574119, 75996],
+    readings: { 75996: { 常: "じょう" } },
     choices: ["はもちろん", "にしては", "どころか"],
   },
   {
@@ -181,8 +184,9 @@ export const points: GrammarSource[] = [
       "のに adds surprise or complaint; ものの stays calm and simply notes the gap.",
     ],
     match: { blank: [particle("ものの", "接続助詞")] },
-    prefer: [198491, 3597435, 12018770, 10548218, 11637478, 228436, 75487, 3246945],
-    skip: [11992680, 11992681, 188575, 78255],
+    en: /\b(but|though|although)\b/i,
+    prefer: [198491, 3597435, 12018770, 10548218, 228436, 75487, 3246945],
+    skip: [11992680, 11992681, 188575, 78255, 11637478],
     choices: ["おかげで", "からには", "ついでに"],
   },
   {
@@ -280,10 +284,11 @@ export const points: GrammarSource[] = [
       "The form is close to どころか, but the job is different: どころか corrects a statement, どころではない turns down an activity.",
       "It isn't about lacking skill. 忙しくてテニスどころではない means you're too busy for tennis, not that you can't play.",
     ],
-    match: { blank: [word("どころ")], after: [any(word("じゃ"), word("で"))] },
+    match: { blank: [word("どころ", "それどころ")], after: [any(word("じゃ"), word("で"))] },
     en: /\btoo\b|no time|no way|not the time/i,
-    prefer: [11365420, 12198229, 10685578, 11958110, 82529, 10107031],
-    choices: ["わけ", "つもり", "ばかり"],
+    prefer: [11365420, 12198229, 10685578, 11958110, 82529, 10107031, 10774218, 219079],
+    // それどころ is one word to the tokeniser when it starts a clause.
+    choices: (answer) => (answer[0].s === "それどころ" ? ["それだけ", "それほど", "そのつもり"] : ["わけ", "つもり", "ばかり"]),
   },
   {
     slug: "wo-nuki-ni",
@@ -298,9 +303,9 @@ export const points: GrammarSource[] = [
       "なしで is the general word for \"without\". 抜きで suggests that something usual has been deliberately left out or skipped.",
       "冗談抜きで means \"no joking\", \"seriously\". On a menu, わさび抜き is \"no wasabi\".",
     ],
-    match: { before: [any(pos("名詞"), particle("は"))], blank: [word("抜き"), any(word("で"), word("に"))], after: [not(word("し"))] },
+    match: { before: [any(pos("名詞"), particle("は"))], blank: [word("抜き"), any(word("で"), word("に"))] },
     en: /\b(without|skip|enough)\b/i,
-    prefer: [3386451, 1213915, 8831847, 8002485, 10893316, 126172, 8734067],
+    prefer: [3386451, 11588722, 1213915, 8831847, 10502104, 8002485, 10893316, 8734067],
     choices: (answer) => (answer[answer.length - 1].s === "に" ? ["だけに", "込みに", "向けに"] : ["だけで", "込みで", "向けで"]),
   },
   {
@@ -314,8 +319,8 @@ export const points: GrammarSource[] = [
     ],
     notes: ["について covers any topic, including one person's quiet thoughts. をめぐって needs several people or sides, so you can't say 趣味をめぐって話します for \"I'll talk about my hobbies\"."],
     match: { blank: [word("をめぐって")] },
-    skip: [98536],
-    prefer: [141765, 191098, 228374, 207533, 173087, 117170, 174095],
+    prefer: [141765, 191098, 228374, 207533, 98536, 173087, 117170, 174095],
+    readings: { 98536: { 間: "あいだ" } },
     choices: ["を問わず", "を込めて", "を除いて"],
   },
   {
@@ -350,8 +355,9 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [particle("を")], blank: [word("もと", "基"), word("に")], after: [not(word("もどし", "戻し"))] },
     en: /\b(based|basis|built)\b/i,
-    prefer: [11294870, 222913, 211103, 227497, 103682],
-    skip: [11294867],
+    prefer: [11294870, 222913, 211103, 103682],
+    // 227497 misspells 話 as 話し; 11294867 is almost the same as 11294870.
+    skip: [11294867, 227497],
     choices: ["最後に", "目的に", "無駄に"],
   },
   {
@@ -387,9 +393,9 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [pos("名詞"), particle("の")], blank: [word("もと"), any(word("で"), word("に"))] },
     en: /\b(under|by)\b/i,
-    prefer: [197050, 12511056, 82698, 174900, 222443, 207631, 176668, 214543],
+    prefer: [197050, 12511056, 82698, 174900, 222443, 207631, 180083, 214543],
     skip: [166619, 229289, 121243, 85033, 214535],
-    choices: (answer) => (answer[answer.length - 1].s === "に" ? ["たびに", "途中に", "代わりに"] : ["せいで", "途中で", "ままで"]),
+    choices: (answer) => (answer[answer.length - 1].s === "に" ? ["たびに", "せいに", "代わりに"] : ["せいで", "途中で", "ままで"]),
   },
   {
     slug: "ni-watatte",
