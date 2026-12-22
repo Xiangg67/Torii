@@ -1,4 +1,4 @@
-import { all, any, aux, base, END, not, particle, pos, word, type Pred, type Tok } from "../../../scripts/content/grammarEngine";
+import { any, aux, base, END, not, particle, pos, word, type Pred, type Tok } from "../../../scripts/content/grammarEngine";
 import { ta, te, textOf, type GrammarSource } from "../source";
 
 /** The の that joins a noun to a word such as せい or ため. */
@@ -43,7 +43,7 @@ export const points: GrammarSource[] = [
       { before: [describing], blank: [word("ため", "為")], after: [comma] },
     ],
     en: /because|due to|on account of|since|prevented|kept/i,
-    choices: (answer) => (answer.length > 1 ? ["わりに", "くせに", "ままに"] : ["まま", "はず", "とおり"]),
+    choices: (answer) => (answer.length > 1 ? ["わりに", "くせに", "かわりに"] : ["はず", "とおり", "かわり"]),
     prefer: [1055798, 9799529, 10309067, 137428, 101684, 8575880, 11254017, 208335],
     skip: [1240206, 90846, 109241],
   },
@@ -51,7 +51,7 @@ export const points: GrammarSource[] = [
     slug: "koto-kara",
     title: "〜ことから",
     meaning: "from the fact that; because of the fact that",
-    formation: ["Verb or い-adjective (plain form) + ことから", "Noun or な-adjective + である + ことから", "この / その + ことから"],
+    formation: ["Verb or い-adjective (plain form) + ことから", "Noun + である + ことから; な-adjective + な / である + ことから", "この / その + ことから"],
     explanation: [
       "ことから points to a fact and says that something comes from it. The second half may be a result, the origin of something (often a name), or a conclusion that the fact leads to.",
       "For example, 富士山が見えることから、この町は富士見町と呼ばれている means \"This town is called Fujimi-chō because you can see Mount Fuji from it\". このことから on its own means \"from this fact\".",
@@ -61,7 +61,7 @@ export const points: GrammarSource[] = [
       "Don't confuse it with こと plus an ordinary から (from): できることから始める means \"to start with the things you can do\".",
     ],
     match: { before: [any(plainForm, word("この"))], blank: [word("こと", "事"), particle("から")], after: [not(word("始め", "はじめ", "は", "の"))] },
-    choices: ["ことまで", "ことなら", "ことしか"],
+    choices: (answer) => ["まで", "だけ", "しか"].map((end) => answer[0].s + end),
     en: /derive|grew out|because|from this/i,
     prefer: [190905, 223792, 186908, 221689, 223789],
     skip: [90957, 223790],
@@ -82,16 +82,14 @@ export const points: GrammarSource[] = [
     notes: ["Because it explains, it doesn't lead into a command, a request or a plan. Say 雨だから、傘を持っていって, not 雨なものだから."],
     match: [
       { before: [plainForm], blank: [word("もの", "もん"), word("だ", "です"), particle("から")] },
-      { before: [plainForm], blank: [word("もん"), word("で")], after: [END] },
+      { before: [plainForm], blank: [word("もの", "もん"), word("で")], after: [END] },
     ],
     en: /because|sorry|I'm|you know/i,
     choices: (answer) =>
       textOf(answer).endsWith("から")
-        ? answer[1].s === "です"
-          ? ["はずですから", "そうですから", "つもりですから"]
-          : ["はずだから", "そうだから", "つもりだから"]
-        : ["はずで", "つもりで", "くせに"],
-    prefer: [6565674, 228742, 217008, 211067, 168844, 9583345, 11052256],
+        ? ["とおり", "かわり", "つもり"].map((start) => start + answer[1].s + "から")
+        : ["とおりで", "かわりで", "たびに"],
+    prefer: [6565674, 126738, 228742, 2260037, 217008, 9583345, 11052256, 168844],
     skip: [8868911, 204839, 176553, 229619],
   },
   {
@@ -103,9 +101,9 @@ export const points: GrammarSource[] = [
       "Put もん at the end of a sentence to give your reason, with a note of protest or \"well, naturally\": 食べないよ。きらいだもん, I'm not eating it. I don't like it, that's why.",
       "It often goes with だって (\"but, because\") at the start: だって、眠いんだもん. もの is the original form and sounds a little softer; もん is the usual spoken one.",
     ],
-    notes: ["It can sound childish or sulky, so keep it for family and friends. It always closes the sentence. To carry on with the result, use から or ものだから."],
+    notes: ["It can sound childish or sulky, so keep it for family and friends. It closes the sentence, though a ね or な may follow it. To carry on with the result, use から or ものだから."],
     match: { before: [plainForm], blank: [word("もん")], after: [END] },
-    choices: ["のに", "なら", "まで"],
+    choices: ["っけ", "なら", "しか"],
     prefer: [9461729, 10014461, 9679436, 11075598, 10932454, 3583497, 11127313, 172685],
     skip: [9518493, 10095196, 3366810, 11795615, 8875196, 75913, 10107238],
   },
@@ -113,7 +111,7 @@ export const points: GrammarSource[] = [
     slug: "nimokakawarazu",
     title: "〜にもかかわらず",
     meaning: "in spite of, despite",
-    formation: ["Noun + にもかかわらず", "Verb or い-adjective (plain form) + にもかかわらず", "Noun or な-adjective + である + にもかかわらず"],
+    formation: ["Noun or な-adjective + にもかかわらず", "Verb or い-adjective (plain form) + にもかかわらず", "Noun or な-adjective + である + にもかかわらず"],
     explanation: [
       "にもかかわらず says that something happened, or is so, even though the first part would lead you to expect otherwise: 雨にもかかわらず、大勢の人が来た, many people came in spite of the rain.",
       "You may also see it written with kanji, as にも関わらず. それにもかかわらず at the start of a sentence means \"nevertheless\".",
@@ -159,7 +157,7 @@ export const points: GrammarSource[] = [
       { before: [describing], blank: [word("わりに", "割に", "割りに")], after: [not(base("合う"))] },
     ],
     en: /\bfor\b|consider|although|allowing|but/i,
-    choices: ["せいで", "たびに", "ために"],
+    choices: ["せいで", "たびに", "ついでに"],
     prefer: [83103, 223823, 107987, 220078, 2750113, 909472, 10536838, 104573],
     skip: [101373],
   },
@@ -178,7 +176,7 @@ export const points: GrammarSource[] = [
     ],
     match: { blank: [particle("に"), word("し"), te, particle("は")], after: [not(word("いけ", "いけない", "なら", "ならない", "どう", "駄目", "ダメ", "だめ"))] },
     en: /\bfor\b|given/i,
-    choices: ["にとっては", "に対しては", "については"],
+    choices: ["によっては", "にかけては", "にかわっては"],
     prefer: [12142846, 147644, 235216, 12035424, 106571, 2296143, 147561, 126512],
     skip: [6849949, 74110, 174777, 197410, 235018, 217331],
   },
@@ -195,8 +193,9 @@ export const points: GrammarSource[] = [
     match: { blank: [particle("と"), base("いう", "言う"), te, particle("も")] },
     require: (toks: Tok[]) => !/過言|言い過ぎ|(て|で)も(いい|よい|よろしい|よく)|通用|差し|意味|大げさ|大袈裟|何と|なんと|来るな/.test(textOf(toks)),
     en: /slight|than a|poor|teachers|lumped|how high/i,
-    choices: ["とともに", "とすれば", "といっしょに"],
+    choices: ["とともに", "とたんに", "といっしょに"],
     prefer: [117264, 147897, 141760, 90824, 190639],
+    readings: { 147897: { 小屋: "ごや" } },
     skip: [119272, 187804, 194788, 187803, 76867],
   },
   {
@@ -214,7 +213,7 @@ export const points: GrammarSource[] = [
       { before: [plainForm], blank: [particle("から"), word("って")] },
     ],
     en: /just because|because/i,
-    choices: ["とたんに", "おかげで", "ついでに"],
+    choices: ["とたんに", "かわりに", "ついでに"],
     prefer: [145287, 1592979, 2995152, 183726, 120455, 10988848, 184900, 10024771],
     skip: [126690, 1279943, 1751757, 1102662, 11015044, 75410, 1147887, 203835, 96748],
   },
@@ -253,7 +252,7 @@ export const points: GrammarSource[] = [
     ],
     notes: ["〜ている間に covers any moment during the activity. 最中に stresses that it was in full swing. 途中で, by contrast, means \"partway through\", before reaching the end."],
     match: { before: [any(no, word("いる", "てる", "でる"))], blank: [word("最中"), word("に")] },
-    choices: ["たびに", "ついでに", "かわりに"],
+    choices: ["わりに", "くせに", "かわりに"],
     prefer: [11795663, 145850, 157110, 226507, 901734, 113354, 189321, 109043],
     skip: [221222],
   },
@@ -261,16 +260,16 @@ export const points: GrammarSource[] = [
     slug: "tochuu-de",
     title: "〜途中で",
     meaning: "on the way; partway through",
-    formation: ["Verb (dictionary form) + 途中で", "Noun + の + 途中で", "途中で + Verb"],
+    formation: ["Verb (dictionary form or ている form) + 途中で", "Noun + の + 途中で", "途中で + Verb"],
     explanation: [
       "途中で means that something happens between the start and the end: on the way to a place, or before an activity is finished. 駅へ行く途中で友達に会った, I met a friend on the way to the station.",
       "It can stand alone at the start of a clause: 途中でやめる, to give up halfway. You'll also hear 途中に, and 途中です for \"I'm on my way\".",
     ],
-    notes: ["The verb before it stays in the dictionary form even in a story about the past: 帰る途中で, not 帰った途中で."],
+    notes: ["The verb before it never takes the た form, even in a story about the past: 帰る途中で, not 帰った途中で."],
     match: { blank: [word("途中"), word("で", "に")] },
     en: /way|half|middle|during/i,
     choices: ["たびに", "とたんに", "かわりに"],
-    prefer: [184373, 11512517, 1841260, 11529827, 158035, 161042, 867795, 8826251],
+    prefer: [184373, 11512517, 1841260, 11529827, 158035, 161042, 867795, 124585],
     skip: [124579],
   },
   {
@@ -285,7 +284,7 @@ export const points: GrammarSource[] = [
     notes: ["It suits separate occasions that you can count. For a rule or natural law, such as \"when spring comes, flowers bloom\", use と. たびに is also written 度に."],
     match: { before: [describing], blank: [word("たび", "度"), particle("に")] },
     en: /every|each|whenever|always|without/i,
-    choices: ["うちに", "かわりに", "くせに"],
+    choices: ["とおりに", "かわりに", "くせに"],
     prefer: [9518674, 222630, 9847371, 86354, 8400568, 1780326, 12700708, 108939],
     skip: [88229, 10993182, 175338],
   },
@@ -299,9 +298,12 @@ export const points: GrammarSource[] = [
       "The second half is something the speaker notices, not something they decide to do. So it doesn't go with a request, an order or a plan.",
     ],
     notes: ["For \"I'll do it as soon as …\", use たらすぐ: 着いたらすぐ電話します, not 着いたとたんに. The kanji spelling is 途端."],
-    match: { before: [ta], blank: [word("とたん", "途端")] },
-    choices: ["うち", "たび", "かわり"],
-    prefer: [168053, 10616749, 167418, 10950892, 89274, 124657, 11890765, 172968],
+    match: [
+      { before: [any(ta, aux("だ", "だ"))], blank: [word("とたん", "途端"), particle("に")] },
+      { before: [any(ta, aux("だ", "だ"))], blank: [word("とたん", "途端")], after: [not(particle("に"))] },
+    ],
+    choices: (answer) => (answer.length > 1 ? ["うちに", "たびに", "かわりに"] : ["うち", "たび", "かわり"]),
+    prefer: [168053, 189683, 148549, 81913, 200220, 89274, 196634, 124657],
     skip: [167433, 99678, 100607, 120713],
   },
   {
@@ -336,7 +338,7 @@ export const points: GrammarSource[] = [
     require: (toks: Tok[]) => !toks.some((t) => t.base === "生まれる"),
     en: /not until|n't until|until|only|till/i,
     choices: ["以前", "以内", "ばかり"],
-    prefer: [206607, 154734, 187101, 175449, 149826, 156798, 85303, 155704],
+    prefer: [206607, 154734, 192418, 175449, 149826, 156798, 9194908, 155704],
     skip: [235245],
   },
   {
@@ -354,8 +356,9 @@ export const points: GrammarSource[] = [
       { blank: [word("ついでに")], after: [not(word("でも", "言え"))] },
     ],
     choices: ["くせに", "おかげで", "とたんに"],
-    prefer: [233963, 226368, 95908, 202686, 179074, 202687],
-    skip: [75880, 84881, 121505],
+    prefer: [233963, 226368, 95908, 202686, 179074, 202687, 84881],
+    readings: { 202687: { 淹: "い" } },
+    skip: [75880, 121505],
   },
   {
     slug: "tokoro-ni",
@@ -375,7 +378,7 @@ export const points: GrammarSource[] = [
     require: (toks: Tok[]) => /(う|よう)と(し|思)/.test(textOf(toks)) || /終え/.test(textOf(toks)),
     en: /about to|on the point|hardly/i,
     choices: ["くせに", "わりに", "ついでに"],
-    prefer: [147819, 1142119, 1202216, 159508, 167659, 147817, 169148],
+    prefer: [147819, 1142119, 1202216, 159508, 167659, 202900, 169148, 147817],
   },
   {
     slug: "wake-da",
@@ -386,14 +389,15 @@ export const points: GrammarSource[] = [
       "わけ means \"reason\" or \"sense\". わけだ says that something is the natural conclusion from what you've just learnt: 窓が開いている。寒いわけだ, the window's open. No wonder it's cold.",
       "It also sums up in other words, like \"so that means …\". As a question, わけですか or casual わけ？ checks a conclusion: \"So you're saying …?\", sometimes sharply. そういうわけで means \"that's why\".",
     ],
-    notes: ["はずだ is what you expect but haven't confirmed. わけだ is about a fact you already accept and now see the logic of. The negative わけではない is different: \"it doesn't mean that\"."],
+    notes: ["はずだ is usually what you expect but haven't confirmed. わけだ is about a fact you already accept and now see the logic of. The negative わけではない is different: \"it doesn't mean that\"."],
     match: [
-      { before: [any(plainForm, word("という"))], blank: [word("わけ", "訳")], after: [word("だ", "です", "ね", "か", "？")] },
-      { before: [word("そういう", "こういう")], blank: [word("わけ", "訳")], after: [word("で")] },
+      { before: [any(plainForm, word("という"))], blank: [word("わけ", "訳"), word("だ", "です")] },
+      { before: [any(plainForm, word("という"))], blank: [word("わけ", "訳")], after: [word("ね", "か", "？")] },
+      { before: [word("そういう", "こういう")], blank: [word("わけ", "訳"), word("で")] },
     ],
     en: /no wonder|so |means|are you saying|that's why|that is why|this is why|been divorced|only care/i,
-    choices: ["つもり", "はず", "まま"],
-    prefer: [123541, 227172, 76419, 13653489, 213942, 213953, 4898213, 213938],
-    skip: [75618, 74983, 201708, 201709, 201707, 111740, 4718, 228728, 179202, 98801, 531277, 5289, 8766335, 8738119],
+    choices: (answer) => ["とおり", "まま", "かわり"].map((start) => start + textOf(answer.slice(1))),
+    prefer: [123541, 123542, 13653489, 5289, 227172, 76419, 213953, 213942],
+    skip: [75618, 74983, 201708, 201709, 201707, 111740, 4718, 228728, 179202, 98801, 531277, 8766335, 8738119],
   },
 ];
