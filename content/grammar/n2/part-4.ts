@@ -34,11 +34,17 @@ export const points: GrammarSource[] = [
     match: [
       { before: [(t) => (t.pos === "動詞" || t.pos === "助動詞") && t.form === "基本形"], blank: [aux("べし", "べく")], after: [not(word("も", "し", "に"))] },
       { blank: [all(verb, word("す")), aux("べし", "べく")], after: [not(word("も", "し", "に"))] },
+      // 医者になるべく: IPADIC reads なるべく as the adverb "as … as possible", so only this sentence is let in.
+      { before: [word("医者"), particle("に", "格助詞")], blank: [word("なるべく")] },
     ],
     en: /\b(to|so that)\b/i,
-    choices: (answer) => (answer.length > 1 ? ["するどころか", "するものの", "するにつれて"] : ["どころか", "ものの", "につれて"]),
-    prefer: [6768260, 6768247, 6766380, 96580],
-    skip: [147415, 6766340, 391769, 223937, 11037053],
+    choices: (answer) => {
+      const verbPart = textOf(answer).startsWith("なる") ? "なる" : answer.length > 1 ? "する" : "";
+      return ["どころか", "ものの", "につれて"].map((s) => verbPart + s);
+    },
+    prefer: [6768260, 11037053, 6768247, 6766380, 96580, 6766368],
+    readings: { 11037053: { 一: "いっ", 歩: "ぽ" } },
+    skip: [147415, 6766340, 391769, 223937],
   },
   {
     slug: "koto-to-omou",
@@ -81,7 +87,9 @@ export const points: GrammarSource[] = [
       polite: ["おそれがあります", "ものではありません", "はずがありません"],
       past: ["おそれがあった", "ものではなかった", "はずがなかった"],
     }),
-    prefer: [117874, 213255, 233621, 164087, 94976, 117474],
+    prefer: [117874, 213255, 233621, 164087, 117474],
+    // 磁力のようなものがある: "something like magnetism" exists, not this pattern.
+    skip: [94976],
   },
   {
     slug: "koto-ka",
@@ -100,9 +108,8 @@ export const points: GrammarSource[] = [
     require: (toks) => /なんと|何と|なんて|どんなに|どれ(だけ|ほど)|いかに|何度/.test(textOf(toks)),
     en: /\b(how|what)\b/i,
     choices: ["わけか", "ばかりか", "ことに"],
-    prefer: [2150297, 206966, 4900184, 222737, 198830, 3459233, 111370],
-    // The rest have 何と with the wrong reading (なにと).
-    skip: [76891, 187743, 191563, 150698],
+    prefer: [2150297, 187743, 206966, 3459233, 222737, 150698, 198830, 4900184],
+    skip: [76891, 191563],
   },
   {
     slug: "te-naranai",
@@ -110,7 +117,7 @@ export const points: GrammarSource[] = [
     meaning: "can't help feeling; be terribly …",
     formation: ["Verb て-form + ならない", "い-adjective (〜い → 〜くて) + ならない", "な-adjective + で + ならない"],
     explanation: [
-      "てならない describes a feeling that rises up by itself and won't go away: 試験の結果が気になってならない, I can't stop worrying about the exam results. It only works with feelings, sensations and verbs of spontaneous thought such as 思える, 気がする and 泣ける.",
+      "てならない describes a feeling that rises up by itself and won't go away: 試験の結果が気になってならない, I can't stop worrying about the exam results. It only works with feelings, sensations and verbs for things that happen by themselves, such as 思える, 気がする and 泣ける.",
       "The feeling is normally the speaker's own. For someone else, a statement needs something like ようだ or らしい, although a story can use it freely.",
     ],
     notes: [
@@ -150,7 +157,9 @@ export const points: GrammarSource[] = [
       past: ["くれなかった", "もらえなかった", "おかなかった"],
       polite: ["くれません", "もらえません", "おきません"],
     }),
-    prefer: [159044, 6849949, 182602, 8993573, 221220, 1709769, 168395, 138198],
+    prefer: [159044, 6849949, 182602, 8993573, 221220, 1709769, 138198, 1112919],
+    // じっとしてくれない would fit here too.
+    skip: [168395],
   },
   {
     slug: "kkonai",
@@ -158,7 +167,7 @@ export const points: GrammarSource[] = [
     meaning: "no way (it could happen); there's no chance of",
     formation: ["Verb ます-stem + っこない"],
     explanation: [
-      "っこない is a flat, casual denial that something could happen: そんなこと、覚えられっこない, there's no way I can remember that. It very often follows a potential verb (できる, 勝てる, 分かる).",
+      "っこない is a flat, casual denial that something could happen: そんなこと、覚えられっこない, there's no way I can remember that. It very often follows a verb of ability or understanding (できる, 勝てる, 分かる).",
       "It means the same as はずがない or わけがない, but it's more emotional and strictly for talking with people you're close to. It's the speaker's gut judgement, not a conclusion reached from evidence.",
     ],
     notes: ["Avoid it in writing or with people you should be polite to. わけがありません is the safe choice there."],
@@ -221,7 +230,9 @@ export const points: GrammarSource[] = [
       const tail = after === "く" ? "る" : after === "こう" ? "よう" : after.slice(1);
       return ["かけ", "そこね", "すぎ"].map((s) => before + s + tail);
     },
-    prefer: [99387, 170547, 161488, 186159, 170545, 2929326, 74375, 207356],
+    prefer: [99387, 170547, 161488, 186159, 2929326, 74375, 207356],
+    // Nothing in 170545 or 147199 points to the verb in the blank; 掘り抜く (169403) means "bore through".
+    skip: [170545, 147199, 169403],
   },
   {
     slug: "kiri",
@@ -238,10 +249,9 @@ export const points: GrammarSource[] = [
       "After a number or a noun, きり means \"only\": 二人きり, just the two of us; 一度きり, only once.",
     ],
     match: [{ before: [verb, ta], blank: [word("きり")] }, { before: [all(stem, base("かかる", "任せる"))], blank: [word("きり")] }],
-    choices: ["とたん", "ばかり", "はず"],
-    prefer: [113238, 115118, 84853, 90179, 104952, 89845],
-    // Wrong readings: 何の as なにの, 床 as ゆか.
-    skip: [93511, 100584],
+    choices: ["とたん", "とおり", "はず"],
+    prefer: [113238, 115118, 84853, 100584, 93511, 90179, 104952, 89845],
+    readings: { 100584: { 床: "とこ" } },
   },
   {
     slug: "gimi",
@@ -261,7 +271,7 @@ export const points: GrammarSource[] = [
     choices: (_, sentence) => {
       const i = sentence.findIndex((t) => t.s === "気味" || t.s === "ぎみ");
       const afterVerb = sentence[i - 1]?.pos === "動詞" || sentence[i - 1]?.s === "下がり";
-      return afterVerb ? ["っぱなし", "放題", "まくり"] : ["だらけ", "まみれ", "ずくめ"];
+      return afterVerb ? ["次第", "放題", "たて"] : ["だらけ", "まみれ", "ずくめ"];
     },
     prefer: [161205, 9540533, 195485, 171504, 81467, 104076, 202715, 196019],
     skip: [103576, 74981, 2579098, 2984447],
@@ -273,7 +283,7 @@ export const points: GrammarSource[] = [
     formation: ["い-adjective without い + げ", "な-adjective or noun + げ (不安げ, 満足げ)", "Set forms: ありげ, 〜たげ (言いたげ)"],
     explanation: [
       "げ describes the look or air a person gives off: 寂しげな目, lonely-looking eyes. The result is a な-adjective, so it's げな before a noun and げに before a verb: 寂しげに笑った, (he) smiled with a lonely air.",
-      "It means much the same as そう (寂しそう) but it's literary and used mostly for feelings that show on a face or in a manner. You wouldn't use it for objects or prospects: おいしそうなケーキ can't become おいしげなケーキ.",
+      "It means much the same as そう (寂しそう) but it's literary and used mostly for feelings that show on a face or in a manner. A few words also describe things, such as 怪しげな店, a dubious-looking shop, but you can't use it freely that way: おいしそうなケーキ can't become おいしげなケーキ.",
     ],
     notes: ["Used about your own feelings it sounds odd, because it's an outside view of someone."],
     match: [
@@ -282,7 +292,7 @@ export const points: GrammarSource[] = [
     ],
     choices: (answer) => {
       const last = textOf(answer).slice(-1);
-      return [`さ${last}`, `がり${last}`, `め${last}`];
+      return [`向け${last}`, `っぱなし${last}`, `まみれ${last}`];
     },
     prefer: [3450165, 209360, 3475243, 146991, 93038, 105219, 100488, 100230],
     skip: [75757, 74345, 114498, 138378, 11485777],
@@ -343,7 +353,7 @@ export const points: GrammarSource[] = [
     slug: "ni-kagirazu-not-only",
     title: "〜に限らず",
     meaning: "not limited to; not just",
-    formation: ["Noun + に限らず", "Noun + に限った + ことではない (it isn't limited to …)"],
+    formation: ["Noun + に限らず", "Noun + に限った + ことではない (it isn't limited to …)", "Noun (+ だけ) + に限られた + ことではない / ものではない"],
     explanation: [
       "に限らず says that what follows isn't confined to the thing you named; it applies more widely. 夏に限らず、一年中楽しめる, you can enjoy it all year round, not just in summer.",
       "The noun before it is one example from a larger group, and the second half usually mentions the wider group with も, words like 広く or 誰でも, or a phrase such as 一年中. To end a sentence with the same idea, use に限ったことではない: それは日本に限ったことではない, that isn't something limited to Japan.",
@@ -355,9 +365,10 @@ export const points: GrammarSource[] = [
     match: [
       { blank: [particle("に", "格助詞"), word("限ら"), word("ず")] },
       { blank: [particle("に", "格助詞"), word("限っ"), ta], after: [word("こと")] },
+      { blank: [particle("に", "格助詞"), word("限ら"), word("れ"), ta], after: [word("こと", "もの"), word("で"), word("は")] },
     ],
     choices: (answer) => (textOf(answer).endsWith("ず") ? ["に比べて", "に応じて", "に反して"] : ["に比べた", "に応じた", "に反した"]),
-    prefer: [224227, 76755],
+    prefer: [224227, 216804, 76755],
   },
   {
     slug: "wo-komete",
@@ -371,8 +382,9 @@ export const points: GrammarSource[] = [
     notes: ["心を込めて is a set phrase, \"with all one's heart\". The verb is written either 込めて or こめて."],
     match: { blank: [particle("を", "格助詞"), word("込め", "こめ"), te] },
     choices: ["をめぐって", "を除いて", "を問わず"],
-    prefer: [1046243, 10938384, 194731, 94686, 88155, 145583, 99760, 235437],
-    skip: [75886, 113761],
+    prefer: [1046243, 10938384, 194731, 94686, 88155, 145583, 99760, 88589],
+    // 235437 has ２人 read as ににん.
+    skip: [75886, 113761, 235437],
   },
   {
     slug: "to-douji-ni",
@@ -385,7 +397,7 @@ export const points: GrammarSource[] = [
     ],
     notes: ["たとたん also links two moments, but there the second event is a surprise and comes just after. と同時に is neutral, and the second half can be something you do on purpose."],
     match: { blank: [all(pos("助詞"), word("と")), word("同時に")] },
-    choices: ["に反して", "どころか", "くらいなら"],
+    choices: ["に反して", "に先立って", "くらいなら"],
     prefer: [11031636, 11005076, 109218, 188915, 897422, 96830, 107631, 1154113],
     skip: [11031640, 6849955],
   },
@@ -426,8 +438,10 @@ export const points: GrammarSource[] = [
     ],
     // Not the literal "seen from a distance, from the air".
     en: /\b(point of view|in my eyes|standards|relative to|judging from)\b/i,
-    choices: (answer) => (textOf(answer).endsWith("れ") ? ["を除け", "に加えれ", "に代えれ"] : ["を除く", "に加える", "に代える"]),
-    prefer: [225407, 167913, 81580, 162527, 138332, 167062, 121476, 167912],
+    choices: (answer) => (textOf(answer).endsWith("れ") ? ["を除け", "に加えれ", "に反すれ"] : ["を除く", "に加える", "に反する"]),
+    prefer: [225407, 162527, 167913, 146984, 167062, 138332, 223145, 175489],
+    // ソフトウェアのは isn't good Japanese.
+    skip: [121476],
   },
   {
     slug: "ni-shitara",
