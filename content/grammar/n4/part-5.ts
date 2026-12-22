@@ -3,7 +3,7 @@ import { dictionaryForm, stem, ta, textOf, type GrammarSource } from "../source"
 
 /** The たら or だら of a verb, adjective or だ. */
 const tara: Pred = (t) => t.pos === "助動詞" && (t.s === "たら" || t.s === "だら");
-/** Agrees た, て and たら with the verb: 飲んだら → だのに, でも. */
+/** Agrees options in た or て with the verb: 飲んだら → だのに. */
 const voiced = (answer: Tok[], options: string[]) =>
   answer[0].s.startsWith("だ") ? options.map((o) => o.replace(/^た/, "だ").replace(/^て/, "で")) : options;
 
@@ -11,7 +11,6 @@ const da = aux("だ", "だ");
 const desu = aux("です", "です");
 /** だ, です and their other forms, as after よう and みたい. */
 const copula = aux("だ");
-const copulaOrDesu: Pred = any(copula, aux("です"));
 const adjective: Pred = (t) => t.pos === "形容詞" || t.d1 === "形容動詞語幹";
 
 /** The れる / られる ending. */
@@ -69,7 +68,7 @@ export const points: GrammarSource[] = [
     match: { before: [any(verb, aux("ない"))], blank: [particle("と", "接続助詞")] },
     en: /\b(when|whenever|if|after|and|or)\b/i,
     choices: ["ば", "たら", "ても"],
-    prefer: [10996884, 187252, 11444719, 11591642, 11038976, 11683068, 10932044, 10171350],
+    prefer: [10996884, 187252, 11444719, 11591642, 11038976, 11683068, 10932044, 222764],
   },
   {
     slug: "ba",
@@ -90,7 +89,7 @@ export const points: GrammarSource[] = [
     require: (toks) => !toks.some((t) => ["いい", "よい", "良い", "なる", "いける", "ほど"].includes(t.base)),
     en: /\bif\b/i,
     choices: ["と", "なら", "のに"],
-    prefer: [223361, 1326122, 9032758, 214769, 149532, 193655, 8672712, 143831],
+    prefer: [223361, 1326122, 9032758, 214769, 149532, 193655, 8672712, 4948],
   },
   {
     slug: "tara",
@@ -105,7 +104,7 @@ export const points: GrammarSource[] = [
     notes: ["Add もし at the start to make it clear you mean \"if\" and not \"when\"."],
     match: { blank: [tara], after: [not(any(word("どう", "いかが", "いい", "よい", "良い", "よかっ", "良かっ", "なあ", "なぁ", "な"), pos("記号", "一般")))] },
     en: /\b(if|when|once|after|as soon as)\b/i,
-    choices: (answer) => voiced(answer, ["ても", "たのに", "たり"]),
+    choices: (answer) => voiced(answer, ["たまま", "たのに", "たり"]),
     prefer: [80357, 9819083, 9737004, 189679, 10023950, 7422811, 169184, 11700168],
   },
   {
@@ -122,7 +121,8 @@ export const points: GrammarSource[] = [
     match: { before: [any(noun, dictionaryForm, all(pos("形容詞"), (t) => t.form === "基本形"))], blank: [aux("だ", "なら")] },
     en: /\bif\b/i,
     choices: ["たら", "ば", "のに"],
-    prefer: [3523974, 193422, 9749093, 9949535, 3033030, 1166624, 12599036, 2869681],
+    prefer: [3523974, 193422, 10303099, 9949535, 3033030, 1166624, 12599036, 2869681],
+    readings: { 10303099: { 行っ: "いっ" } },
   },
   {
     slug: "tara-dou",
@@ -137,8 +137,8 @@ export const points: GrammarSource[] = [
     notes: ["Depending on the tone it can sound impatient, like \"why don't you just …?\". 〜たほうがいいですよ states your advice; 〜たらどうですか leaves it as a question."],
     match: { before: [verb], blank: [tara, word("どう")], after: [any(aux("です"), copula, (t) => t.pos === "記号", particle("か"))] },
     en: /why (don't|not)|how about|should|better/i,
-    choices: (answer) => voiced(answer, ["てもいい", "たらだめ", "たばかり"]),
-    prefer: [202791, 118518, 171559, 217152, 203406, 9966058, 12072837, 11450328],
+    choices: (answer) => voiced(answer, ["たことがある", "たまま", "たばかり"]),
+    prefer: [202791, 118518, 171559, 217152, 203406, 9966058, 230495, 146865],
   },
   {
     slug: "kamoshirenai",
@@ -190,7 +190,7 @@ export const points: GrammarSource[] = [
     match: { blank: [all(word("はず"), pos("名詞", "非自立")), particle("が"), all(base("ない"), (t) => t.s === "ない")] },
     en: /\b(can't|cannot|can not|impossible|no way)\b/i,
     choices: ["かもしれない", "はずだ", "ことがある"],
-    prefer: [204393, 11692639, 95706, 120980, 218084, 196230, 229616, 119528],
+    prefer: [204393, 11692639, 120848, 120980, 218084, 196230, 229616, 119528],
   },
   {
     slug: "sou-looks",
@@ -235,7 +235,7 @@ export const points: GrammarSource[] = [
     match: { blank: [all(word("そう"), pos("名詞", "特殊")), any(da, desu)], after: [END] },
     en: /\b(hear|heard|say|says|said|according)\b/i,
     choices: (answer) => ["はず", "つもり", "から"].map((o) => o + answer[1].s),
-    prefer: [110816, 145155, 2188160, 118372, 137744, 93833, 92039, 145459],
+    prefer: [110816, 145155, 2188160, 118372, 137744, 109261, 92039, 112093],
   },
   {
     slug: "you-da",
@@ -268,9 +268,9 @@ export const points: GrammarSource[] = [
     en: /\b(like|seem|seems|seemed|look|looks|looked)\b/i,
     choices: (_, sentence) => {
       const i = sentence.findIndex((t) => t.s === "みたい" && t.d1 === "非自立");
-      return sentence[i - 1]?.pos === "名詞" ? ["よう", "そう", "はず"] : ["はず", "ため", "まま"];
+      return sentence[i - 1]?.pos === "名詞" ? ["よう", "そう", "はず"] : ["ところ", "ため", "まま"];
     },
-    prefer: [8702811, 195147, 10716291, 8950295, 10155828, 1097545, 1318559, 189327],
+    prefer: [8588611, 195147, 10716291, 8950295, 10155828, 1097545, 1318559, 189327],
   },
   {
     slug: "rashii",
@@ -285,7 +285,7 @@ export const points: GrammarSource[] = [
     notes: ["子供らしい is said of a child who's nicely childlike. 子供みたい says someone is like a child, usually someone who isn't one."],
     match: { blank: [aux("らしい", "らしい")] },
     en: /\b(seem|seems|seemed|appear|appears|apparently|hear|heard|say|typical)\b/i,
-    choices: ["ところだ", "つもりだ", "からだ"],
+    choices: ["ところだ", "ままだ", "からだ"],
     prefer: [212993, 103832, 116105, 206024, 187961, 111703, 113255, 212368],
     skip: [224688],
   },
@@ -316,7 +316,7 @@ export const points: GrammarSource[] = [
       "行く-type verbs: 〜ない form without ない + れる (書く → 書かれる)",
       "食べる-type verbs: stem + られる (ほめる → ほめられる)",
       "する → される; 来る → 来られる (こられる)",
-      "The person who does it takes に",
+      "The person who does it takes に (for the maker of a book, building or invention, によって)",
     ],
     explanation: [
       "The passive looks at an action from the side of whoever or whatever it happens to: 先生がトムをほめた (the teacher praised Tom) becomes トムは先生にほめられた (Tom was praised by the teacher).",
@@ -337,7 +337,7 @@ export const points: GrammarSource[] = [
     ],
     en: /\b(is|are|was|were|be|been|being|had|got)\b.*\b(by|made|written|built|invited|used|stolen|called|known|held|served|broken|scolded|praised|asked|told)\b/i,
     choices: (answer) => voices(answer, (long) => (long ? ["させ", "させられ"] : ["せ", "せられ"])),
-    prefer: [155458, 160340, 219533, 11561345, 216020, 2734221, 12072975, 202267],
+    prefer: [155458, 160340, 219533, 11561345, 12072957, 2734221, 12072975, 202267],
   },
   {
     slug: "causative",
@@ -363,7 +363,8 @@ export const points: GrammarSource[] = [
       { before: [verb], blank: [inForm(seru, "基本形")] },
     ],
     en: /\b(make|makes|made|let|lets|have him|have her|had)\b/i,
-    choices: (answer) => voices(answer, (long) => (long ? ["られ", "させられ"] : ["れ", "せられ"])),
+    // Not せられた: 行かせられた can also mean "was able to make (someone) go".
+    choices: (answer) => voices(answer, (long) => (long ? ["られ", "させすぎ"] : ["れ", "せすぎ"])),
     prefer: [82951, 2271277, 138033, 168466, 152771, 96991, 106145, 8966091, 105933],
   },
   {
@@ -391,10 +392,10 @@ export const points: GrammarSource[] = [
     ],
     en: /\b(made|make|makes|forced|compelled|had to|kept)\b/i,
     choices: (answer) => {
-      if (reru(answer[0])) return ["なかった", "せた", "なくなった"];
+      if (reru(answer[0])) return ["なかった", "れなかった", "れたかった"];
       return voices(answer, (long) => (long ? ["させ", "られ"] : ["せ", "れ"]));
     },
-    prefer: [11846442, 109603, 193044, 113270, 152865, 155653, 110615, 1470739],
+    prefer: [11846442, 109603, 113243, 113270, 152865, 155653, 110615, 175179],
     skip: [119060, 119070, 12528425, 7798738],
   },
 ];
