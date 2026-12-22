@@ -30,26 +30,42 @@ Read `content/build-report.md` after each rebuild. To fix a kanji's main reading
 
 Sources: JMdict and KANJIDIC2 (EDRDG), Waller's JLPT lists (via yomitan-jlpt-vocab and kanji-data),
 KRADFILE for kanji parts, KanjiVG for stroke order, and Tatoeba for Example Sentences. Output, per
-JLPT Level: `vocab/`, `kanji/`, `strokes/` and `grammar/` (N5 only for now), plus `card-index.json`
+JLPT Level: `vocab/`, `kanji/`, `strokes/` and `grammar/`, plus `card-index.json`
 (which words, kanji and Grammar Points each Level holds, so pages can show progress without
 downloading every word).
 
 ### Grammar
 
-Grammar Points are written by hand in `content/grammar/<level>.ts`: an original explanation, how
-the pattern is built, and which words of a sentence to blank out. All are Drafts until a qualified
-reviewer checks them (ADR 0006). A slug is part of a Card ID (`grammar:<slug>`), so never rename one.
+Grammar Points are written by hand in `content/grammar/`: N5 in `n5.ts`, the other JLPT Levels in
+parts (`n3/part-2.ts`) joined in teaching order by each Level's `index.ts`. Each has an original
+explanation, how the pattern is built, and which words of a sentence to blank out. All are Drafts
+until a qualified reviewer checks them (ADR 0006). A slug is part of a Card ID (`grammar:<slug>`),
+so never rename one; the build stops if a slug appears twice.
 
-Example Sentences are picked from Tatoeba (CC BY 2.0 FR, text only: no Tatoeba audio) by
+**Which points are on each Level.** There is no official JLPT grammar list. Torii's lists were drawn
+up for this site from what is commonly taught at each Level, not copied from any one source. A
+pattern sits at one Level only, the easiest where it's commonly taught, and different uses of one
+form are separate points (〜ために for purpose at N4, for cause at N3). N4 opens with basics that N5
+doesn't cover, such as plain forms and が. Points run in teaching order, with near-synonyms close
+together. A point needs at least one suitable Tatoeba sentence, so these commonly listed ones are
+left out for now: 〜てからでないと, 〜に相違ない, 〜もかまわず and
+〜だけまし (N2); 〜の至り, 〜の極み, 〜をよそに, 〜を踏まえて, 〜を禁じ得ない, 〜んがため, ひいては,
+〜とあって, 〜をおいて, 〜にひきかえ, 〜といい〜といい, 〜かたわら and 〜始末だ (N1).
+
+**Example Sentences** are picked from Tatoeba (CC BY 2.0 FR, text only: no Tatoeba audio) by
 `scripts/content/grammar.ts`. Sentences are split into words with kuromoji at build time, so a
-pattern can say "the topic particle は" rather than any は. A sentence qualifies when it's at most
-24 characters, uses only N5–N4 kanji (plus the point's own), has an English translation, fits the
-pattern exactly once, and passes a short list of topics a beginners' course doesn't need. Sentences
-by self-reported native speakers come first. Each one keeps its Tatoeba ID and contributors'
-usernames, and every page that shows it links back to Tatoeba with that credit.
+pattern can say "the topic particle は" rather than any は. A sentence qualifies when it suits the
+Level (`scripts/content/grammarLevels.ts`: at most 24 characters and N5–N4 kanji for N5, rising to
+70 characters for N1, with a few harder kanji allowed from N4 because their readings are shown), has
+an English translation, fits the pattern exactly once, and passes a short list of unsuitable topics.
+Sentences chosen by hand (`prefer`) come first, then those by self-reported native speakers; `skip`
+rules one out. Each one keeps its Tatoeba ID and contributors' usernames, and every page that shows
+it links back to Tatoeba with that credit.
 
 To check a point's sentences after a change, run `npm run content` and read
-`public/content/grammar/n5.json`; `content/build-report.md` notes any point with fewer than 3.
+`public/content/grammar/<level>.json`; `content/build-report.md` notes any point with fewer than 3,
+and the build stops at a point with none. `npm test` checks that every sentence has three wrong
+options and that none of them would be marked correct.
 
 ## Home, privacy and installing
 
