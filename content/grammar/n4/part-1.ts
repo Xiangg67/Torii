@@ -49,7 +49,7 @@ export const points: GrammarSource[] = [
     en: /^(who|what|which|where|I'll|my)\b/i,
     choices: (answer, sentence) => {
       const previous = sentence[sentence.indexOf(answer[0]) - 1];
-      return previous && questionWord(previous) ? ["は", "を", "に"] : ["を", "に", "で"];
+      return previous && questionWord(previous) ? ["は", "を", "へ"] : ["を", "で", "へ"];
     },
     prefer: [1533172, 167425, 10014750, 10915072, 172217, 10610345, 4344738, 3573655],
   },
@@ -58,16 +58,19 @@ export const points: GrammarSource[] = [
     title: "〜ない",
     meaning: "doesn't, won't (plain negative of verbs)",
     formation: [
-      "Group 1 (う-verbs): last kana changes to the あ row + ない (行く → 行かない, 飲む → 飲まない)",
+      "Group 1 (う-verbs): the last kana changes to the あ row + ない (行く → 行かない, 飲む → 飲まない)",
       "Verbs ending in 〜う: う → わ + ない (買う → 買わない)",
       "Group 2 (る-verbs): drop る + ない (食べる → 食べない)",
       "する → しない, 来る → 来ない (こない); ある → ない",
     ],
     explanation: [
-      "So far you've used the polite forms. Japanese also has plain forms, used with friends and family, in diaries and in most writing. ない is the plain partner of ません: 行きません and 行かない both mean \"(I) don't go\" or \"(I) won't go\". Only the politeness differs.",
+      "So far you've used the polite forms. Japanese also has plain forms, used with friends and family, in diaries and in most writing. ない is the plain partner of ません: 行きません and 行かない both mean \"(I) don't go\" or \"(I) won't go\". Only the politeness differs. The plain partner of 行きます is the dictionary form, 行く.",
       "You already know this form from 〜ないでください: 忘れないでください is built on 忘れない. On its own at the end of a sentence it's a complete plain statement: 肉は食べない, I don't eat meat.",
     ],
-    notes: ["Plain forms also appear inside polite sentences, before words like 〜と思います (I think that …). You need them even if you always speak politely."],
+    notes: [
+      "Group 2 verbs always end in an い-row or え-row kana + る, such as 見る and 食べる. A few Group 1 verbs look the same, so learn them one by one: 帰る → 帰らない, 入る → 入らない, 知る → 知らない.",
+      "Plain forms also appear inside polite sentences, before words like 〜と思います (I think that …). You need them even if you always speak politely.",
+    ],
     match: { before: [beforeNai], blank: [aux("ない", "ない")], after: [END] },
     en: /\b(don't|doesn't|won't|never|not|no)\b/i,
     choices: ["なかった", "たい", "た"],
@@ -102,7 +105,7 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [beforeNai], blank: [aux("ない", "なかっ"), ta], after: [END] },
     en: /\b(didn't|did not|nobody|no one|nothing|never)\b/i,
-    choices: ["ない", "なくて", "た"],
+    choices: ["ない", "たい", "た"],
     prefer: [10213385, 9241065, 3357739, 2772352, 210954, 135995, 98851, 11029680],
   },
   {
@@ -153,10 +156,8 @@ export const points: GrammarSource[] = [
       { before: [verb, past], blank: [all(pos("名詞", "非自立"), word("ん")), aux("です", "です")] },
       { before: [aux("だ", "な")], blank: [all(pos("名詞", "非自立"), word("ん")), aux("です", "です")] },
     ],
-    choices: ["です", "ます", "でした"],
+    choices: (_answer, sentence) => (sentence.some(aux("だ", "な")) ? ["です", "ます", "でした"] : ["ます", "ました", "でした"]),
     prefer: [12486167, 8065004, 11453669, 202721, 213258, 148178, 9365200, 12957291],
-    // 何 comes out with the reading なに where it should be なん.
-    skip: [5054],
   },
   {
     slug: "no-nominalizer",
@@ -242,16 +243,15 @@ export const points: GrammarSource[] = [
     formation: ["Name + という + noun", "何 + という + noun (what is … called?)"],
     explanation: [
       "という between a name and a noun means \"called\": さくらという店, a shop called Sakura. The name comes first and the kind of thing second, the reverse of English.",
-      "It suggests that you or the listener may not know the name. You would say 東京 for Tokyo, but 川口という町 (a town called Kawaguchi) for a place the listener may not have heard of.",
-      "To ask for a name, use 何という: これは何という花ですか, what is this flower called?",
+      "It suggests that you or the listener may not know the name. You would say 東京 for Tokyo, but 小川という町 (a town called Ogawa) for a place the listener may not have heard of.",
+      "To ask for a name, use 何という (read なんという): これは何という料理ですか, what is this dish called?",
     ],
     notes: ["This という is normally written in kana. In casual speech it shortens to っていう or って."],
     match: { before: [any(noun, word("さん"))], blank: [word("という")], after: [any(noun, word("茶色い"))] },
     en: /\b(called|named|name|certain|what's that|a Mr)\b/i,
     choices: ["のような", "といって", "についての"],
-    prefer: [1053426, 2395033, 225522, 10292319, 80069, 211000, 225196, 113536],
-    // 何という comes out with the reading なに.
-    skip: [2238226, 3481397, 229721, 229722],
+    prefer: [1053426, 2395033, 225522, 3481397, 80069, 229722, 225196, 211000],
+    skip: [2238226],
   },
   {
     slug: "ta-koto-ga-aru",
@@ -304,7 +304,8 @@ export const points: GrammarSource[] = [
     match: { blank: [particle("ので", "接続助詞")] },
     en: /\b(because|so|since|as)\b/i,
     choices: ["のに", "けど", "なら"],
-    prefer: [11021419, 10984930, 100595, 10901544, 184011, 147894, 10774572, 83964],
+    prefer: [11021419, 10984930, 100595, 171523, 10901544, 147894, 8596349, 83964],
+    readings: { 8596349: { 今: "いま" } },
   },
   {
     slug: "noni",
@@ -316,14 +317,14 @@ export const points: GrammarSource[] = [
       "けど simply contrasts two facts. のに adds a feeling: surprise, disappointment or a complaint that things didn't turn out as they should have.",
       "Both halves are facts. Don't follow のに with a request, an invitation or a plan: for \"it's expensive, but let's buy it\", say 高いけど、買いましょう.",
     ],
-    notes: ["As with ので, a noun or a な-adjective takes な: 日曜日なのに, even though it's Sunday.", "のに can also end a sentence, leaving the disappointment unsaid: 待っていたのに, and I was waiting, too …"],
+    notes: ["As with ので, a noun or a な-adjective takes な: 日曜日なのに, even though it's Sunday.", "のに can also end a sentence, leaving the disappointment unsaid: 待っていたのに, and I was waiting for you, too …"],
     match: [
       { blank: [particle("のに", "接続助詞")] },
       { before: [aux("だ", "な")], blank: [no, particle("に", "格助詞")] },
     ],
     en: /\b(though|although|but|despite)\b/i,
-    choices: ["ので", "から", "なら"],
-    prefer: [10899828, 2759310, 1170393, 10315188, 11006148, 11033364, 3169741, 11035528],
+    choices: ["ので", "から", "と"],
+    prefer: [10899828, 2759310, 1170393, 11273472, 149151, 11006148, 11033364, 3169741],
     // 10901668: 夜中 comes out as やちゅう.
     skip: [1179403, 10901668],
   },
@@ -341,7 +342,7 @@ export const points: GrammarSource[] = [
     match: { blank: [particle("し", "接続助詞")] },
     en: /\b(and|also|besides|neither|nor|either)\b/i,
     choices: ["のに", "なら", "まで"],
-    prefer: [224297, 11623873, 2310074, 2180482, 11683148, 140661, 205185, 2660425],
+    prefer: [224297, 11623873, 2310074, 2180482, 11683148, 140661, 10899819, 2660425],
   },
   {
     slug: "te-mo",
@@ -363,6 +364,6 @@ export const points: GrammarSource[] = [
     require: (toks) => !toks.some((t, i) => te(t) && toks[i + 1]?.s === "も" && /^(いい|よい|良い|よろしい|構い|構わ|かまい|かまわ|み)/.test(toks[i + 2]?.s ?? "")),
     en: /\b(even (if|when|though|without)|no matter)\b/i,
     choices: (answer) => (answer[0].s === "で" ? ["でから", "では", "だら"] : ["てから", "ては", "たら"]),
-    prefer: [10984937, 10906000, 78707, 11973432, 203522, 11045345, 3881373, 9734134],
+    prefer: [10984937, 10906000, 219663, 11973432, 203522, 188016, 11045345, 78707],
   },
 ];
