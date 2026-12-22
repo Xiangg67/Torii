@@ -43,7 +43,7 @@ export const points: GrammarSource[] = [
     formation: ["Noun + に応えて", "Noun + に応える / に応えられない …"],
     explanation: [
       "応える is to give people what they are hoping or asking for. に応えて joins that to an action: ファンの声に応えて、もう一度歌いました, in response to the fans' calls, she sang once more.",
-      "The noun before it is nearly always a wish directed at you: 期待 (expectations), 要望 (request), ニーズ (needs), アンコール (encore). The verb is used in its other forms too: 期待に応える is to live up to expectations, and 期待に応えられない is to fail to.",
+      "The noun before it is usually a wish or support directed at you: 期待 (expectations), 要望 (request), ニーズ (needs), アンコール (encore). The verb is used in its other forms too: 期待に応える is to live up to expectations, and 期待に応えられない is to fail to.",
     ],
     notes: [
       "It's also written にこたえて in kana. 答える, to answer a question, sounds the same but uses a different kanji.",
@@ -51,15 +51,15 @@ export const points: GrammarSource[] = [
     ],
     match: [
       { blank: [ni, all(base("応える", "こたえる"), word("応え", "こたえ")), te] },
-      { blank: [ni, all(base("応える", "こたえる"), word("応え", "こたえ"))], after: [base("られる")] },
+      { blank: [ni, all(base("応える", "こたえる"), word("応え", "こたえ"))], after: [base("られる", "ない")] },
       { blank: [ni, all(base("応える", "こたえる"), word("応える", "こたえる"))] },
     ],
     require: (toks) => !toks.some((t) => /[胸胃体]|健康/.test(t.s)),
     en: /live up|meet|encore|response|expectation|respond/i,
-    prefer: [85475, 212708, 3049341, 232083, 10471580, 184383, 78035, 100402],
+    prefer: [85475, 212708, 3049341, 232083, 10471580, 184383, 75993, 153969],
     choices: (answer) => {
       const rest = textOf(answer).replace(/^に(応え|こたえ)/, "");
-      return ["に比べ", "に加え", "に備え"].map((w) => w + rest);
+      return ["に比べ", rest === "て" ? "に反し" : "に加え", "に備え"].map((w) => w + rest);
     },
   },
   {
@@ -76,9 +76,9 @@ export const points: GrammarSource[] = [
       { blank: [ni, word("沿っ"), te] },
       { blank: [ni, word("沿う")] },
     ],
-    prefer: [467298, 3598254, 166005, 125644, 217188, 220485, 98225, 165857],
-    // Wrong furigana.
-    skip: [184702],
+    prefer: [467298, 11049618, 166005, 125644, 217188, 220485, 98225, 165857],
+    // 184702: wrong furigana. 3598254: poor translation.
+    skip: [184702, 3598254],
     choices: (answer) => (textOf(answer) === "に沿う" ? ["に反する", "に対する", "に関する"] : ["にとって", "に対して", "に関して"]),
   },
   {
@@ -205,9 +205,16 @@ export const points: GrammarSource[] = [
       "Only use it for outcomes you don't want. 合格しかねない, \"might well pass\", sounds wrong unless passing would be a disaster.",
       "Watch the pair: しかねる is \"can't do\", しかねない is \"might well do\". おそれがある also warns of a danger, but it's more neutral and official.",
     ],
-    match: { before: [verb], blank: [all(base("かねる"), word("かね")), nai] },
-    prefer: [11623841, 221359, 190552, 183110, 112136, 124370, 216227],
-    choices: ["かねる", "にくい", "たくない"],
+    match: [
+      { before: [verb], blank: [all(base("かねる"), word("かね")), nai] },
+      { before: [verb], blank: [all(base("かねる"), word("かね")), ...masen] },
+    ],
+    prefer: [11623841, 11091474, 150813, 221359, 190552, 183110, 112136, 124370],
+    choices: inTense({
+      plain: ["かねる", "にくい", "たくない"],
+      past: ["かねた", "にくかった", "たくなかった"],
+      polite: ["かねます", "にくいです", "たくありません"],
+    }),
   },
   {
     slug: "uru-enai",
@@ -265,7 +272,7 @@ export const points: GrammarSource[] = [
       { blank: [word("恐れ"), particle("が"), base("ある")] },
       { blank: [word("お"), word("それ"), particle("が"), base("ある")] },
     ],
-    prefer: [772458, 10588107, 207758, 213926, 10175908, 165100, 194111, 221181],
+    prefer: [772458, 10588107, 207758, 10175908, 179996, 10899689, 194111, 221181],
     choices: (answer) => {
       const rest = textOf(answer).replace(/^(恐れ|おそれ)/, "");
       return ["必要", "予定", "価値"].map((w) => w + rest);
@@ -288,7 +295,7 @@ export const points: GrammarSource[] = [
       { blank: [particle("に"), all(base("決まる", "きまる"), word("決まっ", "きまっ")), te, word("いる")], after: [END] },
       { blank: [particle("に"), all(base("決まる", "きまる"), word("決まっ", "きまっ")), word("てる")] },
     ],
-    prefer: [228158, 10679070, 187894, 12470821, 9755582, 11674807, 81018, 204155],
+    prefer: [228158, 10679070, 10690196, 12470821, 9755582, 11674807, 81018, 204155],
     skip: [75951, 2887196],
     choices: ["とは限らない", "わけがない", "わけではない"],
   },
@@ -334,6 +341,7 @@ export const points: GrammarSource[] = [
     ],
     prefer: [10628687, 5308, 4875, 220099, 10989331],
     skip: [107860, 114366],
+    readings: { 10989331: { 味: "あじ" } },
     choices: ["に決まっている", "に違いない", "というわけだ"],
   },
   {
@@ -346,20 +354,22 @@ export const points: GrammarSource[] = [
       "After から it stresses the one true reason: 厳しく言うのは、心配しているからにほかならない, I speak strictly precisely because I'm worried.",
     ],
     notes: [
-      "It's formal, and found mostly in essays, speeches and criticism. You may also see it written に他ならない, and the older ending ならぬ for ならない.",
+      "It's formal, and found mostly in essays, speeches and criticism. You may also see it written に他ならない or に外ならない, and the older ending ならぬ for ならない.",
       "に過ぎない also translates as \"nothing but\", but it plays the thing down (\"only, merely\"). にほかならない stresses that this is what it truly is.",
     ],
     match: [
       { blank: [particle("に"), word("ほかなら"), nai] },
       { blank: [particle("に"), word("ほかなら"), ...nakatta] },
       { blank: [particle("に"), word("ほかなら"), word("ぬ")] },
+      { blank: [particle("に"), word("他", "外"), word("なら"), nai] },
+      { blank: [particle("に"), word("他", "外"), word("なら"), ...nakatta] },
     ],
-    // The spellings 他ならない and 外ならない get the wrong furigana (た, そと), so only kana ones match.
-    prefer: [117580, 143420, 170766],
+    prefer: [117580, 208217, 143420, 204417, 143421, 170766],
+    readings: { 208217: { 他: "ほか" }, 204417: { 他: "ほか" }, 143421: { 外: "ほか" } },
     choices: inTense({
-      nu: ["とは限らぬ", "とは言えぬ", "どころではない"],
-      plain: ["とは限らない", "とは言えない", "どころではない"],
-      past: ["とは限らなかった", "とは言えなかった", "どころではなかった"],
+      nu: ["とは限らぬ", "とは言えぬ", "のはずがない"],
+      plain: ["とは限らない", "とは言えない", "のはずがない"],
+      past: ["とは限らなかった", "とは言えなかった", "のはずがなかった"],
     }),
   },
   {
@@ -393,8 +403,9 @@ export const points: GrammarSource[] = [
       "Don't follow it with a request, an order or an invitation.",
     ],
     match: { blank: [nai, word("こと", "事"), particle("に"), particle("は")] },
-    skip: [149935],
-    prefer: [9938029, 11491061, 3626293, 10899477, 226973, 10655727],
+    // 149935: a lookalike. 11491061: the translation says something else.
+    skip: [149935, 11491061],
+    prefer: [9938029, 3626293, 10899477, 226973, 10655727],
     choices: ["ないどころか", "ないくせに", "ないように"],
   },
   {
@@ -410,9 +421,12 @@ export const points: GrammarSource[] = [
       "ものか is blunt and often sounds masculine. ものですか and もんですか are politer versions of the same denial.",
       "Not every ものか is this pattern. In どんなものか, \"what kind of thing it is\", もの is simply \"thing\".",
     ],
-    match: { before: [any(all(dictionaryForm, not(word("だ", "ない"))), aux("だ", "な"))], blank: [word("もの", "もん"), particle("か")], after: [END] },
+    match: { before: [any(all(dictionaryForm, not(word("だ", "ない"))), aux("だ", "な"))], blank: [word("もの"), particle("か")], after: [END] },
     en: /\b(never|not|won't|don't|can't|aren't|no way|who|how could)\b/i,
-    prefer: [11317163, 10669890, 12132597, 3507342, 3507336, 2992040, 10841240, 10887288],
+    // Only ものか, not もんか: nothing in the English tells them apart.
+    prefer: [11317163, 5185695, 123018, 217464, 203486, 95714],
+    // Insulting, fixed idioms, or "thing".
+    skip: [230894, 123539, 391898, 5071464, 117104, 120772, 77693],
     choices: ["つもりだ", "はずだ", "ところだ"],
   },
   {
@@ -451,13 +465,10 @@ export const points: GrammarSource[] = [
       "It must follow a volitional form. After a plain form, じゃないか is something else, a surprised or scolding \"isn't it!\": もう十時じゃないか, it's already ten o'clock!",
       "Because it urges people along, it can sound pushy to a superior. 〜ませんか is the safe invitation.",
     ],
-    match: [
-      { before: [aux("う")], blank: [word("で"), particle("は"), nai, particle("か")] },
-      { before: [aux("う")], blank: [word("じゃ"), nai, particle("か")] },
-    ],
-    prefer: [3506631, 202718, 3507456, 213174, 203720, 190336, 202757, 174862],
-    // Wrong furigana.
-    skip: [224248, 194151],
+    // Only ではないか, not じゃないか: nothing in the English tells them apart.
+    match: { before: [any(aux("う"), word("よう"))], blank: [word("で"), particle("は"), nai, particle("か")] },
+    prefer: [213174, 203720, 171131, 219152, 194151],
+    readings: { 194151: { 罰: "ばつ" } },
     choices: ["とした", "としない", "とは思わない"],
   },
 ];
