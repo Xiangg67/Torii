@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { aux, choicesFor, END, findMatches, loadTokenizer, particle, segmentsOf, tokenSegments, withReadings, word, type Tokenize } from "./grammarEngine";
+import { aux, choicesFor, END, findMatches, loadTokenizer, particle, sentenceFinder, segmentsOf, tokenSegments, withReadings, word, type Tokenize } from "./grammarEngine";
 
 let tokenize: Tokenize;
 beforeAll(async () => {
@@ -24,6 +24,16 @@ describe("matching", () => {
     const toks = tokenize("コーヒーを飲んでください。");
     const answer = toks.filter((t) => t.s === "で" || t.s === "ください");
     expect(choicesFor({ match: { blank: [] }, choices: ["{te}ください", "{te}います"] }, answer)).toEqual(["でいます"]);
+  });
+});
+
+describe("finding sentences", () => {
+  it("offers only sentences holding a word that suits the first blank", () => {
+    const candidate = (id: number, text: string) => ({ id, text, author: "a", native: true, toks: tokenize(text), en: { id, text: "", author: "b" } });
+    const find = sentenceFinder([candidate(1, "花は赤いです。"), candidate(2, "はなが好きです。"), candidate(3, "今日は雨は降らない。")]);
+    const ids = (match: Parameters<typeof find>[0]["match"]) => find({ match, choices: [] }).map((c) => c.id).sort();
+    expect(ids({ blank: [particle("は", "係助詞")] })).toEqual([1, 3]);
+    expect(ids([{ blank: [particle("は", "係助詞")] }, { blank: [particle("が")] }])).toEqual([1, 2, 3]);
   });
 });
 

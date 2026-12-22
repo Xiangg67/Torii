@@ -8,7 +8,7 @@ import type { GrammarSource } from "../../content/grammar/source";
 import { grammarCardId } from "../../src/content/cardIds";
 import { isKanji } from "../../src/content/japanese";
 import { jlptLevels, type ExampleSentence, type GrammarPoint, type JlptLevel } from "../../src/content/types";
-import { loadTokenizer, pickExamples, type Candidate } from "./grammarEngine";
+import { loadTokenizer, pickExamples, sentenceFinder, type Candidate } from "./grammarEngine";
 import { levelLimits, MAX_LENGTH, MIN_LENGTH, suitsLevel } from "./grammarLevels";
 import { sha256, sources } from "./sources";
 import { loadBz2Text, nativeSpeakers, parseLinks, parseSentences } from "./tatoeba";
@@ -75,8 +75,9 @@ export async function buildGrammar(
     const { maxLength, kanji: from, harderKanji } = levelLimits[level];
     const range = from.length > 1 ? `${from[0]}–${from[from.length - 1]}` : from[0];
     note(`${level}: ${candidates.length} of ${all.total} Tatoeba sentences are at most ${maxLength} characters and use ${range} kanji${harderKanji ? ` (and at most ${harderKanji} harder)` : ""}`);
+    const find = sentenceFinder(candidates);
     list.forEach((g, rank) => {
-      const examples = examplesFor(level, g, candidates, taught);
+      const examples = examplesFor(level, g, find(g), taught);
       if (examples.length === 0) empty.push(g.slug);
       else if (examples.length < 3) note(`${level}: ${g.slug} has only ${examples.length} Example Sentence${examples.length === 1 ? "" : "s"}`);
       const id = grammarCardId(g.slug);

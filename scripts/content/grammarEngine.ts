@@ -212,6 +212,33 @@ export interface Candidate {
   en: { id: number; text: string; author: string };
 }
 
+/** Finds the sentences a point could use without trying its pattern on every one. */
+export type SentenceFinder = (point: PointSource) => Candidate[];
+
+/**
+ * Lists the sentences each different word appears in. A pattern can only fit a sentence
+ * holding a word that suits its first blank, and there are far fewer words than sentences.
+ */
+export function sentenceFinder(candidates: Candidate[]): SentenceFinder {
+  const words = new Map<string, { tok: Tok; at: number[] }>();
+  candidates.forEach((c, n) => {
+    for (const tok of c.toks) {
+      const key = Object.values(tok).join("\t");
+      const word = words.get(key);
+      if (!word) words.set(key, { tok, at: [n] });
+      else if (word.at[word.at.length - 1] !== n) word.at.push(n);
+    }
+  });
+  return (point) => {
+    const found = new Set<number>();
+    for (const { blank } of Array.isArray(point.match) ? point.match : [point.match]) {
+      const first = Array.isArray(blank[0]) ? blank[0] : [blank[0]];
+      for (const { tok, at } of words.values()) if (first.some((p) => p(tok))) for (const n of at) found.add(n);
+    }
+    return [...found].map((n) => candidates[n]);
+  };
+}
+
 export interface PointSource {
   /** One pattern, or several alternatives (e.g. じゃありません and ではありません). */
   match: Match | Match[];
@@ -293,13 +320,14 @@ export function pickExamples(
   for (const c of candidates) {
     if (point.skip?.includes(c.id)) continue;
     const chosen = point.prefer?.indexOf(c.id) ?? -1;
+    // The pattern rules out nearly every sentence, so it goes before the slower checks.
+    const hits = matches.flatMap((m) => findMatches(c.toks, m));
+    if (hits.length === 0 || (hits.length > 1 && !point.firstMatch)) continue;
     if (chosen < 0 && point.en && !point.en.test(c.en.text)) continue;
     if (unsuitable.test(c.en.text)) continue;
     const harder = unknownKanji(c.text, knownKanji);
     if (harder > harderKanji) continue;
     if (chosen < 0 && point.require && !point.require(c.toks)) continue;
-    const hits = matches.flatMap((m) => findMatches(c.toks, m));
-    if (hits.length === 0 || (hits.length > 1 && !point.firstMatch)) continue;
     hits.sort((a, b) => a.start - b.start);
     const len = [...c.text].length;
     const score =
