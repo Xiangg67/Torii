@@ -250,7 +250,7 @@ export const points: GrammarSource[] = [
       { blank: [word("なお")], after: [pos("形容詞")] },
     ],
     en: /all the (more|better|harder)|\beven\b|still/i,
-    prefer: [104518, 189560, 101356, 234309, 103049, 119720, 179078, 150783],
+    prefer: [104518, 189560, 200610, 101356, 234309, 103675, 103049, 179078],
     // The English of 191494 has a typo.
     skip: [191494],
     choices: ["せめて", "めったに", "少しも"],
