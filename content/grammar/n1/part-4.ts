@@ -45,12 +45,18 @@ export const points: GrammarSource[] = [
     ],
     notes: [
       "Only a small set of verbs is common here: 泣く, 笑う, 引く, 言う, 死ぬ, やめる and a few others. Learn them as set phrases.",
-      "Some fixed phrases use れる in place of the potential, such as やむにやまれず (compelled to, unable to hold back) and 言うに言われぬ (beyond words).",
+      "Some fixed phrases use れる in place of the potential, such as やむにやまれず (compelled to, unable to hold back; also written 已むに已まれず) and 言うに言われぬ (beyond words).",
       "Compare 〜(よ)うにも〜ない, which points to a practical obstacle.",
     ],
-    match: { before: [dictionaryForm], blank: [ni, base("死ねる", "泣ける", "引ける", "言える", "笑える", "帰れる", "行ける", "進める"), nai] },
-    prefer: [10154368],
+    match: [
+      { before: [dictionaryForm], blank: [ni, base("死ねる", "泣ける", "引ける", "言える", "笑える", "帰れる", "行ける", "進める"), nai] },
+      // kuromoji doesn't know 已む: 已 / むに / 已 / ま / れ / ず
+      { before: [word("已"), word("むに")], blank: [word("已"), word("ま"), word("れ"), word("ず")] },
+    ],
+    prefer: [10154368, 1689927],
+    readings: { 1689927: { 已: "や" } },
     choices: (answer) => {
+      if (answer[0].s === "已") return ["已まれて", "已まずに", "已んで"];
       const rest = textOf(answer.slice(1));
       return [`に${plainNegativeStem(answer[1].s)}ない`, `ほど${rest}`, `と${rest}`];
     },
@@ -100,7 +106,7 @@ export const points: GrammarSource[] = [
     slug: "iu-made-mo-nai",
     title: "〜は言うまでもない",
     meaning: "needless to say; it goes without saying",
-    formation: ["Plain form + こと / の + は言うまでもない", "Noun + は言うまでもなく, … (not to mention)", "言うまでもなく, … (at the start of a sentence)"],
+    formation: ["Plain form (な-adjective / noun + である) + こと / の + は言うまでもない", "Noun + は言うまでもなく, … (not to mention)", "言うまでもなく, … (at the start of a sentence)"],
     explanation: [
       "Literally \"it doesn't even get as far as saying it\": the point is so obvious that words aren't needed. 健康が大切なのは言うまでもない is \"It goes without saying that health matters\".",
       "Turned into 言うまでもなく, it leads into the rest of the sentence. After a noun it means \"not to mention\", naming the obvious case before the less obvious one: 平日は言うまでもなく、日曜日も忙しい, \"I'm busy on Sundays too, not to mention weekdays\".",
@@ -112,8 +118,9 @@ export const points: GrammarSource[] = [
     match: { blank: [any(base("言うまでもない", "いうまでもない"), word("言うまでもなく", "いうまでもなく"))] },
     prefer: [175539, 192648, 174764, 151334, 203255, 2048913, 91033, 175531],
     choices: (answer) => {
-      const tail = answer[0].s.endsWith("く") ? "なく" : "ない";
-      return [`言いようが${tail}`, `言うはずが${tail}`, `言いかね${tail}`];
+      const adverb = answer[0].s.endsWith("く");
+      const tail = adverb ? "なく" : "ない";
+      return [`言いようが${tail}`, `言うはずが${tail}`, adverb ? "言うともなく" : "言いかねない"];
     },
   },
   {
@@ -130,8 +137,9 @@ export const points: GrammarSource[] = [
       "Proverbs may keep an old verb form before it, as in 初心忘るべからず, where modern Japanese has 忘れる.",
     ],
     match: { blank: [aux("べし", "べから"), aux("ぬ")] },
-    prefer: [224487, 10820483, 11924166, 1041307, 6766257, 143747, 6766278, 78255],
-    skip: [10999797, 2253215, 76763, 2243184, 870378, 149268, 174034, 147415, 76623, 415152, 76179, 173750, 6766260],
+    prefer: [224487, 10820483, 11924166, 1041307, 6766257, 143747, 6766301, 2253215],
+    skip: [10999797, 76763, 2243184, 870378, 149268, 174034, 147415, 76623, 415152, 76179, 173750, 6766260],
+    readings: { 2253215: { 忘: "わす" } },
     choices: ["べし", "べき", "べく"],
   },
   {
@@ -167,11 +175,13 @@ export const points: GrammarSource[] = [
     ],
     match: [
       { before: [pos("名詞")], blank: [aux("たり", "たる"), word("もの")] },
+      { before: [any(pos("名詞"), word("子"))], blank: [word("たる"), word("者")] },
       { before: [pos("名詞")], blank: [word("たる")], after: [any(ni, aux("べし"))] },
     ],
-    prefer: [11195053, 184291, 106485, 75109],
+    prefer: [11195053, 190914, 184291, 76102, 106485, 75109],
+    readings: { 190914: { 者: "もの" }, 76102: { 者: "もの", 命: "めい" } },
     skip: [2948385, 210564, 149206, 219653, 125286, 149646, 117690, 116642],
-    choices: (answer) => (answer.length > 1 ? ["らしきもの", "まじきもの", "なきもの"] : ["まじき", "だった", "べき"]),
+    choices: (answer) => (answer.length > 1 ? ["べき", "まじき", "なき"].map((k) => k + answer[1].s) : ["まじき", "だった", "べき"]),
   },
   {
     slug: "gotoki",
@@ -187,8 +197,9 @@ export const points: GrammarSource[] = [
       "Straight after a person, with no の, ごとき looks down on them: お前ごときに, \"to the likes of you\". Used of yourself (私ごとき) it's humble.",
     ],
     match: { before: [any(particle("の"), particle("が"))], blank: [any(word("ごとく", "如く"), word("ごとき", "如き"))] },
-    prefer: [10497148, 8963349, 6744614, 102320, 3416701, 228757, 214546, 198958],
-    skip: [78275, 76882, 6744677, 6744593, 1808641, 123184, 344764],
+    prefer: [10497148, 8963349, 6744614, 102320, 78275, 3416701, 228757, 198958],
+    readings: { 78275: { 入り: "いり" } },
+    skip: [214546, 76882, 6744677, 6744593, 1808641, 123184, 344764],
     choices: (answer) => (answer[0].s.endsWith("き") ? ["なりの", "ための", "ほかの"] : ["ついでに", "かわりに", "くせに"]),
   },
   {
@@ -206,11 +217,11 @@ export const points: GrammarSource[] = [
       "〜なるもの after a noun is a different use: \"the thing called …\".",
     ],
     match: [
-      { before: [naAdjective], blank: [aux("なり", "なる")] },
+      { before: [any(naAdjective, word("内"))], blank: [aux("なり", "なる")] },
       { before: [any(naAdjective, word("母", "友", "兄弟", "内"))], blank: [(t) => t.pos === "動詞" && t.s === "なる"] },
     ],
-    prefer: [217839, 535878, 2349326, 118052, 75317, 206289, 94247, 11119798],
-    skip: [145310, 142956],
+    prefer: [217839, 535878, 2349326, 118052, 75317, 206289, 148640, 11119798],
+    skip: [145310, 142956, 94247],
     choices: ["べき", "ざる", "まじき"],
   },
   {
@@ -224,7 +235,8 @@ export const points: GrammarSource[] = [
     ],
     explanation: [
       "済む means that a matter is settled. If it won't be settled without some action, you have to take that action: 謝らずには済まない is \"I can't get away without apologising\".",
-      "The pressure comes from outside: duty, social rules, the way things are. With a noun and なし, it says you can't manage without that thing: 車なしでは済まない, \"can't do without a car\". 済まされない, \"won't be allowed to pass\", is a stronger variant.",
+      "The pressure comes from outside: duty, social rules, the way things are. 済まされない, \"won't be allowed to pass\", is a stronger variant.",
+      "After a noun and なし the idea shifts from duty to need: you can't manage without that thing. 車なしでは済まない is \"can't do without a car\".",
     ],
     notes: [
       "Don't mix it up with 〜ずにはいられない, which is about an urge inside you: 笑わずにはいられない, \"can't help laughing\".",
@@ -235,8 +247,8 @@ export const points: GrammarSource[] = [
       { before: [any(zu, base("ない")), any(ni, aux("だ", "で"), particle("で")), wa], blank: [base("すむ", "済む"), nai] },
       { before: [any(zu, base("ない")), any(ni, aux("だ", "で"), particle("で")), wa], blank: [base("すます", "済ます"), base("れる"), nai] },
     ],
-    prefer: [118260, 199455, 198091, 162028, 124694, 90502],
-    skip: [159556, 154696, 160886, 221538, 221543],
+    prefer: [118260, 199455, 162028, 124694],
+    skip: [90502, 198091, 159556, 154696, 160886, 221538, 221543],
     choices: (answer) => {
       const past = answer[answer.length - 1].s === "た";
       const settled = answer[1].base === "れる" ? `${answer[0].s}れる` : past ? "すんだ" : "すむ";
@@ -274,10 +286,14 @@ export const points: GrammarSource[] = [
       "This belongs to news and formal writing. In conversation people say 〜しかなかった or 〜ざるを得なかった.",
       "Mind the direction. The one who suffers takes される; the thing that forces them takes させる: 雨が中止を余儀なくさせた, \"The rain forced a cancellation\".",
     ],
-    match: { before: [particle("を")], blank: [base("余儀ない"), word("さ"), base("れる"), ta] },
-    prefer: [3462154, 10781846, 10131907, 2912424, 107734, 143343, 208230, 151407],
-    skip: [148394],
-    choices: ["禁じられた", "許された", "免れた"],
+    match: [
+      { before: [particle("を")], blank: [base("余儀ない"), word("さ"), base("れる"), ta] },
+      { before: [particle("を")], blank: [base("余儀ない"), word("さ"), base("せる"), ta] },
+    ],
+    prefer: [3462154, 10781846, 10131907, 2912424, 1255133, 107734, 143343, 151407],
+    skip: [148394, 208230],
+    readings: { 143343: { 世論: "よろん" } },
+    choices: (answer) => (answer.some((t) => t.base === "れる") ? ["禁じられた", "許された", "免れた"] : ["禁じた", "あきらめさせた", "免れさせた"]),
   },
   {
     slug: "te-yamanai",
@@ -301,7 +317,7 @@ export const points: GrammarSource[] = [
     slug: "yamu-wo-enai",
     title: "〜やむを得ない",
     meaning: "unavoidable, can't be helped",
-    formation: ["Noun / Verb plain form + の / こと + は + やむを得ない", "やむを得ない + noun (やむを得ない事情)", "やむを得ず + verb (reluctantly, out of necessity)"],
+    formation: ["Noun + は / も + やむを得ない", "Verb plain form + の / こと + は / も + やむを得ない", "やむを得ない + noun (やむを得ない事情)", "やむを得ず + verb (reluctantly, out of necessity)"],
     explanation: [
       "Literally \"cannot get it to stop\". It accepts that something undesirable has to be: 遅れるのはやむを得ない, \"The delay can't be helped\".",
       "As an adverb it becomes やむを得ず, \"having no other choice\": やむを得ず予定を変えた, \"I had no choice but to change the plan\".",
@@ -322,7 +338,7 @@ export const points: GrammarSource[] = [
     slug: "te-wa-kanawanai",
     title: "〜て(は)かなわない",
     meaning: "can't stand, be unbearably …",
-    formation: ["い-adjective: 〜くて(は)かなわない", "な-adjective / Noun + で(は)かなわない", "Verb て-form + はかなわない"],
+    formation: ["い-adjective: 〜くて(は)かなわない", "な-adjective / Noun + で(は)かなわない", "Verb て-form + はかなわない", "Plain form + の / ん + では (じゃ) + かなわない"],
     explanation: [
       "かなわない is \"to be no match for\". Something is so bad that you can't hold out against it: うるさくてかなわない, \"The noise is unbearable\".",
       "With は, it often complains about a situation that keeps happening or might happen: 毎日残業させられてはかなわない, \"I can't put up with being made to work overtime every day\".",
@@ -332,16 +348,16 @@ export const points: GrammarSource[] = [
       "In casual speech, above all in western Japan, it turns into かなわん.",
       "Without て, AはBにかなわない keeps its basic meaning: \"A is no match for B\".",
     ],
-    match: { before: [any(te, particle("で"), aux("だ", "で"))], blank: [base("かなう", "敵う"), any(nai, aux("ん", "ん"))] },
-    prefer: [155232, 3496748],
-    skip: [198902],
+    match: { before: [any(te, particle("で"), aux("だ", "で"), particle("じゃ"))], blank: [base("かなう", "敵う"), any(nai, aux("ん", "ん"))] },
+    prefer: [155232, 3496748, 198902],
+    readings: { 198902: { 罰: "ばつ", 百: "ひゃっ", 戒: "かい" } },
     choices: (answer) => ["かまわ", "かぎら", "たり"].map((k) => k + answer[1].s),
   },
   {
     slug: "yue-ni",
     title: "〜ゆえ(に)",
     meaning: "because of, owing to (literary)",
-    formation: ["Noun (+ の) + ゆえ(に)", "Verb / い-adjective plain form + (が) + ゆえ(に)", "な-adjective + な / である + (が) + ゆえ(に)"],
+    formation: ["Noun (+ の) + ゆえ(に)", "Verb / い-adjective plain form + (が) + ゆえ(に)", "な-adjective + な + ゆえ(に)", "な-adjective / noun + である + (が) + ゆえ(に)"],
     explanation: [
       "ゆえ (故) is an old noun for \"reason\". 若さゆえの失敗 is \"a mistake made because of youth\", and 病気ゆえに means \"because of illness\". It belongs to essays, speeches and lyrics.",
       "After a verb or adjective, がゆえに stresses that this very thing is the cause: 愛しているがゆえに, \"precisely because I love you\".",
@@ -357,7 +373,7 @@ export const points: GrammarSource[] = [
     ],
     prefer: [10903742, 165015, 148764, 1619847, 971369, 236966, 175946, 191565],
     skip: [195073, 204781, 9594047, 144915, 124603, 75231],
-    choices: ["くせに", "なりに", "ごとに"],
+    choices: ["くせに", "なりに", "どころか"],
   },
   {
     slug: "hitotsu-toshite-nai",
@@ -373,11 +389,12 @@ export const points: GrammarSource[] = [
     ],
     match: [
       { before: [word("ひとり", "一つ", "ひとつ")], blank: [word("として")] },
+      { before: [word("１", "一"), word("人")], blank: [word("として")] },
       { before: [word("１", "一"), word("日")], blank: [word("と"), word("し"), word("て")], after: [base("ない")] },
     ],
     require: negative,
     en: /\b(no|not|none|nobody|never|nothing|nor)\b|n't\b/i,
-    prefer: [4897856, 118092, 143439, 174132, 191610, 1219065],
+    prefer: [4897856, 118092, 9621038, 174132, 9257710, 143439, 184207, 127456],
     skip: [1520166, 76635],
     choices: ["にして", "をもって", "につれて"],
   },
