@@ -19,10 +19,14 @@ export const points: GrammarSource[] = [
       "The second half is something quick that really happened, usually a deliberate action that somebody was ready to take. It can't be a command, a request or a plan. For those, use たら or 〜たらすぐ.",
     ],
     notes: ["This is a written, storytelling expression. In conversation people say 〜たとたん or 〜てすぐ. や否や has almost the same meaning but is easier to use for things that simply happen, such as rain starting."],
-    match: { before: [dictionaryForm], blank: [particle("が"), word("早い", "はやい"), particle("か")] },
-    choices: ["どころか", "からには", "ばかりか"],
-    prefer: [6738930, 6739012],
-    skip: [76115],
+    match: [
+      { before: [dictionaryForm], blank: [particle("が"), word("早い", "はやい"), particle("か")] },
+      // 76115: 早いかただ一人 is split as 早い + かた + だ, so か stays outside the blank.
+      { before: [dictionaryForm], blank: [particle("が"), word("早い")], after: [word("かた"), word("だ")] },
+    ],
+    choices: (answer) => (answer.length > 2 ? ["どころか", "からには", "ばかりか"] : ["どころ", "ばかり", "だろう"]),
+    prefer: [6738930, 6739012, 76115],
+    readings: { 76115: { 一: "ひと", 人山: "りやま" } },
   },
   {
     slug: "ya-ina-ya",
@@ -42,8 +46,6 @@ export const points: GrammarSource[] = [
     en: /\b(as soon as|the moment|no sooner|the instant|hardly|scarcely|on \w+ing)\b/i,
     choices: ["どころか", "からには", "ばかりか"],
     prefer: [8659812, 212330, 2261629, 187065, 10668594, 95615, 101717, 92223],
-    // 一人 is shown as いちにん.
-    skip: [190475],
   },
   {
     slug: "nari-as-soon-as",
@@ -61,9 +63,8 @@ export const points: GrammarSource[] = [
     match: { before: [all(verb, dictionaryForm)], blank: [particle("なり", "接続助詞")] },
     en: /\b(as soon as|the moment|no sooner|the instant|immediately|when|on \w+ing)\b/i,
     choices: ["まで", "ほど", "ため"],
-    prefer: [122105, 11910214, 209363, 180173, 90168, 198425, 175265, 197228],
-    // 11782633 shows 二人 as ににん.
-    skip: [11782633, 96071, 3450200, 76686, 10535720, 10535265, 10535253, 1854873, 117215, 2907526],
+    prefer: [122105, 11910214, 11782633, 209363, 180173, 198425, 175265, 197228],
+    skip: [96071, 3450200, 76686, 10535720, 10535265, 10535253, 1854873, 117215, 2907526],
   },
   {
     slug: "soba-kara",
@@ -83,7 +84,7 @@ export const points: GrammarSource[] = [
     slug: "to-areba",
     title: "〜とあれば",
     meaning: "if it's for …; if that is so",
-    formation: ["Noun + とあれば", "な-adjective stem + とあれば", "Verb or noun + の + ためとあれば"],
+    formation: ["Noun + とあれば", "な-adjective stem + とあれば", "Verb (dictionary form) + ためとあれば", "Noun + の + ためとあれば"],
     explanation: [
       "とあれば sets a special condition, then says what you're willing to do, or what can't be helped, because of it. It feels like \"if that's really how it is\". 子どものためとあれば、何でもします means \"If it's for my child, I'll do anything\".",
       "It's stronger than plain なら: the condition is a good enough reason to accept something you might otherwise refuse. The set phrase 必要とあれば, \"if necessary\", is the one you'll meet most.",
@@ -92,24 +93,27 @@ export const points: GrammarSource[] = [
     match: { before: [any(noun, base("ため"), ni)], blank: [particle("と"), word("あれ", "あら"), particle("ば")] },
     en: /\b(if|must)\b/i,
     choices: ["どころか", "ばかりか", "にしては"],
-    prefer: [2030657, 1585474, 11025015, 12601029, 214015],
+    prefer: [2030657, 1585474, 11025015, 214015],
+    // とあらば: とあれば would be just as right there.
+    skip: [12601029],
   },
-  // Its only sentence reads 好奇心を抱いて as だいて, not いだいて. Restore this point if that furigana can be fixed.
-  // {
-  //   slug: "to-nareba",
-  //   title: "〜ともなると / 〜ともなれば",
-  //   meaning: "when it comes to being; once it is",
-  //   formation: ["Noun + ともなると", "Noun + ともなれば"],
-  //   explanation: [
-  //     "This picks out a stage, rank or time that is special enough to change what you'd expect. 社長ともなると、休みもなかなか取れない means \"Once you're the president of a company, it's hard to get even a day off\".",
-  //     "What follows is what naturally goes with that level. It's a general judgement, so it doesn't lead to a request, an order or your own intention.",
-  //   ],
-  //   notes: ["Plain 〜になると only says that a time or state arrives. The も adds \"something as much as this\"."],
-  //   match: { before: [noun], blank: [particle("と"), particle("も"), word("なる", "なれ"), word("と", "ば")] },
-  //   require: (toks) => !toks.some((t) => t.s === "地獄"),
-  //   choices: ["とはいえ", "はおろか", "どころか"],
-  //   prefer: [79753],
-  // },
+  {
+    slug: "to-nareba",
+    title: "〜ともなると / 〜ともなれば",
+    meaning: "when it comes to being; once it is",
+    formation: ["Noun + ともなると", "Noun + ともなれば"],
+    explanation: [
+      "This picks out a stage, rank or time that is special enough to change what you'd expect. 社長ともなると、休みもなかなか取れない means \"Once you're the president of a company, it's hard to get even a day off\".",
+      "What follows is what naturally goes with that level. It's a general judgement, so it doesn't lead to a request, an order or your own intention.",
+    ],
+    notes: ["Plain 〜になると only says that a time or state arrives. The も adds \"something as much as this\"."],
+    match: { before: [noun], blank: [particle("と"), particle("も"), word("なる", "なれ"), word("と", "ば")] },
+    choices: ["はおろか", "どころか", "をよそに"],
+    prefer: [79753],
+    readings: { 79753: { 抱い: "いだい" } },
+    // 地獄ともなれば天国ともなる is "can become both".
+    skip: [123694],
+  },
   {
     slug: "to-bakari-ni",
     title: "〜とばかりに / 〜と言わんばかりに",
@@ -178,9 +182,8 @@ export const points: GrammarSource[] = [
     notes: ["を最後に also marks a final occasion, but it goes with events too (この試合を最後に). をもって sets an official end date and is what a notice or an announcement uses."],
     match: { before: [noun], blank: [wo, word("限り", "かぎり"), ni] },
     choices: ["を問わず", "をめぐって", "をよそに"],
-    prefer: [74066, 74065, 88338, 1091933],
-    // Its names are shown with wrong readings.
-    skip: [74064],
+    prefer: [74066, 74065, 88338, 1091933, 74064],
+    readings: { 74064: { 恵: "え", 鬼: "き" } },
   },
   {
     slug: "wo-motte",
@@ -200,7 +203,7 @@ export const points: GrammarSource[] = [
     en: /\b(with|by)\b/i,
     require: (toks) => toks.some((t) => ["勇気", "自信", "威厳", "過半数", "誇り", "毒"].includes(t.s)),
     choices: ["をめぐって", "をよそに", "を問わず"],
-    prefer: [115945, 123436, 2690745, 137324, 225129, 191441, 212198, 112195],
+    prefer: [115945, 123436, 2690745, 137324, 97323, 191441, 212198, 112195],
     skip: [123437],
   },
   {
@@ -228,7 +231,7 @@ export const points: GrammarSource[] = [
     ],
     notes: ["Plain まで gives the same limits without the emphasis. に至るまで is formal, so it's too heavy for something like \"from Monday to Friday\"."],
     match: { before: [pos("名詞")], blank: [ni, word("至る", "いたる"), particle("まで")] },
-    choices: ["に反して", "にかかわらず", "をめぐって"],
+    choices: ["に反して", "に基づいて", "をめぐって"],
     prefer: [3033017, 98370, 142443, 141426],
   },
   {
@@ -242,10 +245,10 @@ export const points: GrammarSource[] = [
       "It can also join two descriptions of the same thing, as in 教師にして詩人, \"a teacher and at the same time a poet\".",
     ],
     notes: ["Keep it apart from the everyday にする, \"to make into\" or \"to decide on\" (静かにして, コーヒーにして), and from にしては, \"considering that it's\"."],
-    match: { before: [word("一夜", "一瞬", "生まれながら", "日", "親", "歳", "０")], blank: [ni, word("し"), te], after: [not(particle("は"))] },
+    match: { before: [word("一夜", "一瞬", "生まれながら", "ながら", "日", "親", "歳", "０")], blank: [ni, word("し"), te], after: [not(particle("は"))] },
     firstMatch: true,
     choices: ["にわたって", "にとって", "につれて"],
-    prefer: [10058492, 192249, 180047, 200104, 220068, 235248, 103236],
+    prefer: [10058492, 192249, 180047, 200104, 220068, 235248, 103236, 203865],
     skip: [155549, 5168, 192255, 1714970, 7486203, 179527],
   },
   {
@@ -260,8 +263,9 @@ export const points: GrammarSource[] = [
     notes: ["It's a formal, written version of において or の中で, used for circumstances and not for the plain location of an event. Don't confuse it with にあう, \"to meet with\": 事故にあって is \"having had an accident\"."],
     match: { before: [any(word("時代", "社会", "危機", "混乱", "中"))], blank: [ni, word("あっ"), te] },
     choices: ["につれて", "に加えて", "に反して"],
-    prefer: [108676, 222614, 2119607, 82624, 122486],
-    skip: [107014, 206780],
+    prefer: [108676, 222614, 2119607, 82624, 122486, 107014],
+    readings: { 107014: { 中: "なか" } },
+    skip: [206780],
   },
   {
     slug: "naka-wo",
@@ -277,7 +281,7 @@ export const points: GrammarSource[] = [
       { before: [word("雨", "大雨", "雪", "吹雪", "嵐", "悪天候", "人込み", "人混み"), no], blank: [word("中"), wo] },
       { before: [word("暑い", "寒い", "忙しい")], blank: [word("中"), word("を", "で")] },
     ],
-    choices: ["たびに", "代わりに", "ついでに"],
+    choices: ["とおりに", "代わりに", "ついでに"],
     prefer: [189572, 168177, 221221, 185743, 217388, 144741, 220847, 214039],
     skip: [158391],
   },
@@ -310,8 +314,9 @@ export const points: GrammarSource[] = [
       { before: [any(noun, base("こと"))], blank: [word("極まり", "きわまり"), base("ない")] },
     ],
     choices: (answer) => (answer[answer.length - 1].s.endsWith("ない") ? ["に足りない", "を問わない", "にあたらない"] : ["に足る", "を問う", "を避ける"]),
-    prefer: [11320552, 2287147, 211565, 10125476, 573680, 4291672],
-    skip: [227263, 188215, 186961, 144708],
+    prefer: [11320552, 2287147, 211565, 10125476, 4291672],
+    // 573680 has 極まる, where 極まりない would be just as right.
+    skip: [573680, 227263, 188215, 186961, 144708],
   },
   {
     slug: "te-kara-to-iu-mono",
@@ -339,12 +344,14 @@ export const points: GrammarSource[] = [
     ],
     notes: ["たが最後 is a little more old-fashioned and emphatic; たら最後 is more common in speech. いったん or 一度 often comes earlier in the sentence."],
     match: [
-      { before: [any(aux("た", "たら"), aux("た", "だら"))], blank: [word("最後", "さいご")] },
+      { blank: [word("たら", "だら"), word("最後", "さいご")] },
+      // が stays visible, or たら最後 would be just as right.
       { before: [ta, particle("が", "接続助詞")], blank: [word("最後", "さいご")] },
     ],
-    choices: ["途端", "最中", "最初"],
-    prefer: [6741027, 175328],
-    // 175184 has a typo (られてします); 6741011 shows 次 as じ.
-    skip: [175184, 6741011],
+    choices: (answer) => (answer.length > 1 ? ["つもり", "ついで", "ばかり"].map((w) => answer[0].s.replace("ら", "") + w) : ["途端", "最中", "最初"]),
+    prefer: [6741027, 6741011, 175328],
+    readings: { 6741011: { 次: "つぎ", 止め: "やめ" } },
+    // Typo: られてします.
+    skip: [175184],
   },
 ];
