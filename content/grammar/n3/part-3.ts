@@ -66,7 +66,7 @@ export const points: GrammarSource[] = [
     formation: [
       "Verb / い-adjective (plain form) + わけではない",
       "な-adjective + な + わけではない",
-      "Any plain sentence + という + わけではない",
+      "Plain sentence or noun + という + わけではない",
     ],
     explanation: [
       "わけではない corrects a conclusion the listener might draw. 嫌いなわけではない, it's not that I dislike it (though you may think so from what I said or did).",
@@ -101,13 +101,15 @@ export const points: GrammarSource[] = [
     match: [
       { before: [any(dictionaryForm, nai)], blank: [wake, word("に"), word("は"), word("いか", "行か"), nai] },
       { before: [any(dictionaryForm, nai)], blank: [wake, word("に"), word("は"), word("いか", "行か"), ...nakatta] },
+      { before: [any(dictionaryForm, nai)], blank: [wake, word("に"), word("は"), word("いき", "行き"), aux("ます", "ませ"), aux("ん")] },
     ],
     choices: inflected({
       plain: ["ほうがいい", "しかない", "つもりだ"],
       past: ["ほうがよかった", "しかなかった", "つもりだった"],
+      polite: ["ほうがいいです", "しかありません", "つもりです"],
     }),
-    prefer: [194466, 179162, 1629895, 82060, 3983694, 1627579, 153771, 165924],
-    skip: [10059117, 177497],
+    prefer: [194466, 179162, 204439, 1629895, 82060, 3983694, 1627579, 233115],
+    skip: [10059117, 177497, 165924],
   },
   {
     slug: "ni-chigainai",
@@ -215,8 +217,8 @@ export const points: GrammarSource[] = [
     choices: inflected({ plain: ["つもりだ", "ようだ", "ところだ"], polite: ["つもりです", "ようです", "ところです"] }),
     en: /^(do not|don['’]t|keep|relax)\b|\byou should(n['’]t)? /i,
     require: (toks) => /なら|たければ/.test(textOf(toks)),
-    prefer: [173172, 189267, 786463, 163021, 684634, 236888, 1234658],
-    skip: [175151, 1116712],
+    prefer: [173172, 189267, 786463, 684634, 236888, 1234658],
+    skip: [175151, 1116712, 163021],
   },
   {
     slug: "koto-wa-nai",
@@ -238,7 +240,7 @@ export const points: GrammarSource[] = [
       polite: ["べきです", "しかありません", "ことがあります"],
     }),
     en: /\bno need\b|\b(don['’]t|doesn['’]t|needn['’]t) (have|need) to\b|\bno cause for\b/i,
-    prefer: [204310, 149736, 149883, 2030678, 226982, 184978, 191959, 145535],
+    prefer: [204310, 149736, 149883, 2030678, 226982, 149588, 191959, 80032],
   },
   {
     slug: "mono-da",
@@ -278,6 +280,7 @@ export const points: GrammarSource[] = [
     match: withNai([all(verb, dictionaryForm)], [word("しか")]),
     choices: noChoiceOptions,
     prefer: [180138, 166362, 8617382, 11752934, 149154, 10638045, 11359458, 5748466],
+    readings: { 166362: { 開く: "あく" } },
     skip: [4780839, 8608871, 173268],
   },
   {
@@ -318,8 +321,8 @@ export const points: GrammarSource[] = [
       const endings = isPolite(answer) ? ["たくありません", "やすいです", "そうもありません"] : ["たくない", "やすい", "そうもない"];
       return endings.map((e) => verbStem + e);
     },
-    prefer: [9203467, 187759, 211824, 217587, 11206647, 10901653, 10608224],
-    skip: [198292, 3399539, 116346, 10202885, 161783, 219901],
+    prefer: [9203467, 187759, 211824, 217587, 11206647, 10901653, 10608224, 116346],
+    skip: [198292, 3399539, 10202885, 161783, 219901],
   },
   {
     slug: "koto-ni-natte-iru",
@@ -387,7 +390,7 @@ export const points: GrammarSource[] = [
       polite: ["ことがあります", "つもりはありません", "ところです"],
     }),
     en: /\b(try|tries|trying|make|makes) /i,
-    prefer: [2045892, 2904761, 11767989, 4898358, 152530, 907554, 103926, 10760338],
+    prefer: [2045892, 2904761, 11767989, 4898358, 152530, 907554, 9084839, 10760338],
     skip: [83135, 167231, 169195, 113914],
   },
   {
@@ -440,7 +443,7 @@ export const points: GrammarSource[] = [
     slug: "to-ii-hope",
     title: "〜といい / 〜たらいい",
     meaning: "I hope; it would be good if",
-    formation: ["Verb / い-adjective (present plain form) + といい", "Noun / な-adjective + だ + といい", "Verb (た-form) + らいい"],
+    formation: ["Verb / い-adjective (present plain form) + といい", "Noun / な-adjective + だ + といい", "Verb / adjective / noun (plain past form) + らいい"],
     explanation: [
       "\"If …, it's good\" is how Japanese says \"I hope\". 明日晴れるといいですね, I hope it's sunny tomorrow. The sentence usually ends softly, with な, ね, けど or が.",
       "〜たらいい works too. With のに at the end, the wish is unlikely or already not true: 休みがもっと長かったらいいのに, I wish the holidays were longer.",
@@ -486,7 +489,7 @@ export const points: GrammarSource[] = [
     slug: "hodo",
     title: "〜ほど (to the extent)",
     meaning: "so … that; to the point of; about (with a number)",
-    formation: ["Verb (dictionary form / ない-form) + ほど", "い-adjective + ほど", "Number + counter + ほど (about)"],
+    formation: ["Verb (dictionary form / ない-form) + ほど", "い-adjective / な-adjective + な + ほど", "Number + counter + ほど (about)"],
     explanation: [
       "ほど shows how far something goes by giving a vivid example of the degree: 歩けないほど疲れた, I was so tired I couldn't walk. The degree comes first in Japanese, and what it describes comes after.",
       "After a number it means \"about\": 一週間ほど, about a week. It's a little more formal than くらい.",
@@ -500,7 +503,7 @@ export const points: GrammarSource[] = [
       { before: [any(all(verb, dictionaryForm), pos("形容詞", "自立"))], blank: [word("ほど", "程")] },
       { before: [all(pos("名詞", "接尾"), not(word("さ")))], blank: [word("ほど", "程")] },
     ],
-    choices: ["のに", "しか", "ので"],
+    choices: ["より", "しか", "ので"],
     en: /\bso\b.*\b(that|can|can['’]t|could|couldn['’]t)\b|\babout\b/i,
     require: (toks) => !/ば[^、]*ほど|言っていいほど|ほど.*(ない|ません)/.test(textOf(toks)),
     prefer: [11582389, 14079850, 10610817, 13179882, 3597446, 11455476, 101597, 176508],
