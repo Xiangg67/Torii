@@ -112,7 +112,9 @@ export const points: GrammarSource[] = [
     match: potentialMatches,
     en: /\b(can|can't|cannot|able|unable)\b/i,
     choices: potentialChoices,
-    prefer: [4266848, 158787, 11953100, 9009296, 202993, 221482, 11483542, 10169319],
+    prefer: [4266848, 158787, 10903672, 9009296, 11953100, 1166524, 10903695, 10609120],
+    // With 買います or 答えます these questions still nearly fit the English.
+    skip: [202993, 221482],
   },
   {
     slug: "koto-ga-dekiru",
@@ -133,7 +135,7 @@ export const points: GrammarSource[] = [
     ],
     en: /\b(can|can't|cannot|could|couldn't|able|unable)\b/i,
     choices: (answer) => dekiruEndings[textOf(answer.slice(2))] ?? dekiruEndings["できる"],
-    prefer: [101447, 11013888, 105194, 153900, 7577101, 2110045, 1182457, 10326041],
+    prefer: [101447, 11013888, 105194, 153900, 7577101, 2110045, 10328501, 10326041],
   },
   {
     slug: "volitional",
@@ -190,9 +192,11 @@ export const points: GrammarSource[] = [
     match: { before: [any(dictionaryForm, aux("ない", "ない"))], blank: [word("つもり")] },
     en: /\b(going to|plan\w*|intend\w*)\b/i,
     choices: (answer, sentence) =>
-      // 行くことはない can mean "won't go", so it's kept away from つもりはない.
-      sentence[sentence.indexOf(answer[0]) + 1]?.s === "は" ? ["ところ", "まま", "ほう"] : ["こと", "まま", "もの"],
-    prefer: [5215, 1497082, 409470, 11476388, 157318, 204950, 158507, 8750590],
+      // こと is kept out: 勉強することです can state a plan, and 行くことはない can mean "won't go".
+      sentence[sentence.indexOf(answer[0]) + 1]?.s === "は" ? ["ところ", "まま", "ほう"] : ["ため", "まま", "もの"],
+    prefer: [5215, 1497082, 409470, 11476388, 157318, 160704, 158507, 8750590],
+    // それは売らないもの(まま)です is also a good sentence.
+    skip: [204950],
   },
   {
     slug: "yotei",
@@ -206,7 +210,9 @@ export const points: GrammarSource[] = [
     notes: ["予定 also stands alone: 明日は予定がある, I have plans tomorrow."],
     match: { before: [dictionaryForm], blank: [word("予定")], after: [any(aux("です"), aux("だ"))] },
     choices: ["時間", "場所", "理由"],
-    prefer: [11053932, 7577256, 1171178, 11585487, 10907946, 8608118, 11582366, 159424],
+    prefer: [11053932, 7577256, 1171178, 11585487, 10907946, 8608118, 11582366, 99581],
+    // テニスをする時間です (time to play) comes too close to the English.
+    skip: [159424],
   },
   {
     slug: "nakereba-naranai",
@@ -240,8 +246,9 @@ export const points: GrammarSource[] = [
       after: [base("いける"), any(aux("ない"), aux("ます"))],
     },
     en: /\b(must|have to|has to|had to|need to|should)\b/i,
-    choices: ["なくても", "ないで", "ないのに"],
-    prefer: [1116423, 8970317, 3366790, 1057412, 193034, 228407, 1431786],
+    // Not なくても: 行かなくてもいけない ("it's no good not going either") is possible.
+    choices: ["ないで", "ないのに", "ないまま"],
+    prefer: [1116423, 8970317, 3366790, 1057412, 193034, 228407, 1989818, 1167420],
     // 7560861 gets the reading いちほん for 一本.
     skip: [7560861, 1431784, 9441596],
   },
@@ -386,8 +393,8 @@ export const points: GrammarSource[] = [
     choices: (answer) => {
       const text = textOf(answer);
       if (text.endsWith("て")) return ["たくて", "始めて", "すぎて"];
-      if (text.endsWith("た")) return ["始めた", "すぎた", "ながら"];
-      return ["始める", "すぎる", "ながら"];
+      if (text.endsWith("た")) return ["始めた", "すぎた", "終わった"];
+      return ["始める", "すぎる", "終わる"];
     },
     prefer: [199847, 2129960, 9752002, 4117192, 2662459, 202510, 1199763, 2220924],
     // 何でも gets the reading なにでも.
@@ -428,6 +435,6 @@ export const points: GrammarSource[] = [
     match: { before: [any(verb, pos("形容詞"), aux("ない"), aux("た"))], blank: [aux("だ", "だろ"), u], after: [END] },
     en: /\b(probably|likely|I think|I guess|I assume|will|won't|'ll)\b/i,
     choices: ["だった", "だから", "でした"],
-    prefer: [203326, 6850127, 215383, 171364, 10910930, 221975, 214769, 7838832],
+    prefer: [203326, 6850127, 215383, 2393537, 10910930, 221975, 110750, 10619310],
   },
 ];
