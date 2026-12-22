@@ -10,7 +10,7 @@ const adjective: Pred = (t) => t.pos === "形容詞";
 const nagaraOptions = (answer: Tok[]) => {
   const text = textOf(answer);
   const head = text.slice(0, text.indexOf("ながら"));
-  return ["ばかり", "ついで", "がてら"].map((s) => head + s + text.at(-1));
+  return ["ばかり", "しだい", "がてら"].map((s) => head + s + text.at(-1));
 };
 
 export const points: GrammarSource[] = [
@@ -27,41 +27,29 @@ export const points: GrammarSource[] = [
       "〜にもかかわらず (despite) only states a contrast. 〜をものともせず adds admiration for the person who pushed on.",
       "With or without the final に, the meaning is the same. The phrase belongs mostly to writing and news reports.",
     ],
-    match: [
-      { before: [pos("名詞")], blank: [wo, word("もの"), word("と"), word("も"), word("せ"), word("ず"), ni] },
-      { before: [pos("名詞")], blank: [wo, word("もの"), word("と"), word("も"), word("せ"), word("ず")], after: [not(ni)] },
-    ],
-    choices: ["をきっかけに", "を皮切りに", "をもとに", "をめぐって"],
+    match: { before: [pos("名詞")], blank: [wo, word("もの"), word("と"), word("も"), word("せ"), word("ず")] },
+    // The optional に stays visible after the blank, so the options drop theirs there.
+    choices: (_answer, sentence) => {
+      const niFollows = textOf(sentence).includes("ものともせずに");
+      return ["をきっかけ", "を皮切り", "をもと"].map((s) => (niFollows ? s : s + "に"));
+    },
     prefer: [175972, 183999, 85394, 190622, 213325],
-  },
-  {
-    slug: "wo-oite",
-    title: "〜をおいて",
-    meaning: "no one but, nothing but, nowhere but",
-    formation: ["Noun + をおいて(ほかに) + 〜ない"],
-    explanation: [
-      "をおいて sets one person, thing or time apart and says that nothing else will do. It is nearly always followed by a negative, often with ほかに: この仕事を頼める人は、田中さんをおいてほかにいない means \"there is no one but Mr Tanaka I can ask to do this job\".",
-      "It is a strong recommendation: the speaker rates this choice above all others. 今をおいてほかにない means \"there is no time but now\".",
-    ],
-    notes: ["Don't confuse it with 〜において (in, at), which marks a place or field. Here the particle is を and the sentence ends in a negative."],
-    match: { before: [noun], blank: [wo, word("おい", "措い"), te], after: [word("ほか", "他", "は", "だれ", "誰", "い", "ない")] },
-    choices: ["をもとに", "を通じて", "をめぐって", "を皮切りに"],
   },
   {
     slug: "ni-sokushite",
     title: "〜に即して / 〜に則って",
     meaning: "in line with (the facts); in accordance with (a rule or tradition)",
-    formation: ["Noun + に即して", "Noun + に則って", "Noun + に即した + Noun"],
+    formation: ["Noun + に即して", "Noun + に則って", "Noun + に即した / に則った + Noun"],
     explanation: [
       "に即して (にそくして) means keeping close to something real, such as facts, experience or the present situation: 現実に即して計画を立てる, \"draw up a plan in line with reality\".",
       "に則って (にのっとって) is its close partner. It means following something fixed that serves as a model: a law, a rule, a tradition or proper form. 規則に則って行う means \"carry out in accordance with the rules\".",
       "So look at the noun. Facts, circumstances and real conditions suit 即して. Customs, ceremonies and established methods suit 則って.",
     ],
-    notes: ["Both are formal. In everyday talk 〜に合わせて (to fit) or 〜のとおりに (just as) does the job."],
-    match: { before: [noun], blank: [ni, word("即し", "則し", "則っ"), te] },
+    notes: ["則る is an ordinary verb and is often written in kana: ルールにのっとっている, \"it follows the rules\".", "Both are formal. In everyday talk 〜に合わせて (to fit) or 〜のとおりに (just as) does the job."],
+    match: { before: [noun], blank: [ni, word("即し", "則し", "則っ", "のっとっ"), te] },
     choices: ["に反して", "を問わず", "に先立って"],
-    prefer: [116459, 11794383],
-    skip: [122582], // 方 read as ほう
+    prefer: [116459, 11794383, 122582, 78396],
+    readings: { 122582: { 方: "かた" } },
   },
   {
     slug: "ni-terashite",
@@ -90,19 +78,7 @@ export const points: GrammarSource[] = [
     match: { blank: [word("相まって", "あいまって", "相俟って")] },
     choices: ["先立って", "めぐって", "基づいて"],
     prefer: [149287, 75963],
-  },
-  {
-    slug: "ni-hikikae",
-    title: "〜にひきかえ",
-    meaning: "in contrast to",
-    formation: ["Noun + にひきかえ", "Plain form + の + にひきかえ", "な-adjective + な + のにひきかえ"],
-    explanation: [
-      "にひきかえ puts two people, things or times next to each other and stresses how different they are. 去年にひきかえ、今年の冬は暖かい means \"in contrast to last year, this winter is warm\".",
-      "The speaker has a feeling about the contrast. Usually one side is good and the other disappointing: よく働く兄にひきかえ、弟は遊んでばかりいる, \"unlike his hard-working brother, the younger one does nothing but play\".",
-    ],
-    notes: ["〜に対して also marks a contrast but is neutral, so use that for figures and factual comparison.", "それにひきかえ (in contrast to that) can open a new sentence."],
-    match: { blank: [ni, word("ひきかえ", "引き換え", "引きかえ", "引き替え")], after: [not(ni)] },
-    choices: ["に応じて", "にとって", "をめぐって", "に先立って"],
+    readings: { 75963: { 々: "りょう" } },
   },
   {
     slug: "ni-mo-mashite",
@@ -119,8 +95,9 @@ export const points: GrammarSource[] = [
       { blank: [ni, word("も"), word("増し"), te] },
     ],
     choices: ["にとって", "につれて", "をもとに"],
-    prefer: [200110, 110171, 187675, 868204],
-    skip: [109315, 143199], // 何物 read as なにぶつ; English says "as … as"
+    prefer: [109315, 200110, 110171, 187675, 868204],
+    readings: { 109315: { 物: "もの" } },
+    skip: [143199], // English says "as … as"
   },
   {
     slug: "ikan",
@@ -135,10 +112,11 @@ export const points: GrammarSource[] = [
       "〜次第で says \"depending on\" in ordinary conversation. いかん is for contracts, notices and speeches.",
       "Don't mix it up with いかん meaning \"that won't do\" (行ってはいかん), a blunt spoken form of いけない.",
     ],
-    match: { before: [any(particle("の"), noun)], blank: [word("いかん")], after: [any(ni, wo, particle("で"))] },
+    match: { before: [any(particle("の"), noun)], blank: [word("いかん", "如何")], after: [any(ni, wo, particle("で"))] },
     choices: ["まま", "つもり", "とおり"],
-    prefer: [125054, 143242, 210037, 81107, 116001],
-    skip: [121342, 173644], // 万人 read as まんにん; いかん appears twice
+    prefer: [125054, 143242, 210037, 81107, 116001, 121342, 143274, 119893],
+    readings: { 121342: { 万: "ばん" }, 143274: { 如何: "いかん" }, 119893: { 如何: "いかん" } },
+    skip: [173644], // いかん appears twice
   },
   {
     slug: "wa-oroka",
@@ -173,8 +151,8 @@ export const points: GrammarSource[] = [
       { blank: [wa, word("さておい"), te] },
     ],
     choices: ["をめぐって", "に基づいて", "にわたって"],
-    prefer: [12574118, 127125, 175870, 85801, 146110, 115883, 187695, 146108],
-    skip: [205504],
+    prefer: [12574118, 127125, 175870, 85801, 146110, 74852, 187695, 146108],
+    skip: [205504, 115883, 78023], // "besides", "except": not setting a topic aside
   },
   {
     slug: "koto-nashi-ni",
@@ -209,7 +187,7 @@ export const points: GrammarSource[] = [
     ],
     notes: ["〜らしい says something is typical of its kind. 〜ならでは goes further: nobody and nowhere else could offer it."],
     match: { before: [noun], blank: [word("ならでは")] },
-    choices: ["ながら", "をめぐって", "に先立って"],
+    choices: ["だらけ", "をめぐって", "に先立って"],
     prefer: [3423911, 11025020],
   },
   {
@@ -268,6 +246,7 @@ export const points: GrammarSource[] = [
     match: { blank: [word("と"), wa, word("いえ", "言え")], after: [not(any(word("ない", "なかっ", "ませ", "ど", "ば", "ぬ", "ます"), pos("助動詞")))] },
     choices: ["とあって", "からには", "とたんに"],
     prefer: [229160, 76485, 10644033],
+    readings: { 76485: { 凡: "ぼん" } },
     skip: [124096, 74923], // 傍目八目 and 玲姉 misread
   },
   {
@@ -296,7 +275,7 @@ export const points: GrammarSource[] = [
     notes: ["のに is wider and more neutral. ものを is always about something undone or badly done, and sounds a little old-fashioned.", "Don't confuse it with the ordinary noun もの + を (食べるものを買う, buy something to eat)."],
     match: { before: [any(all(pos("助動詞"), word("う")), all(adjective, word("いい", "よい")))], blank: [word("もの"), wo], after: [END] },
     choices: ["だけに", "ばかりに", "とたんに"],
-    skip: [118624], // 金 read as きん
+    prefer: [118624],
   },
   {
     slug: "nagara-ni",
@@ -323,8 +302,8 @@ export const points: GrammarSource[] = [
     meaning: "although it's a time when …; when you are …",
     formation: ["い-adjective + ところ(を)", "Noun + の + ところ(を)", "Verb plain form + ところ(を)"],
     explanation: [
-      "This ところ is a moment or situation, not a place. ところを admits that you're breaking into someone's circumstances, then goes on to thank, apologise or ask: お休みのところをすみません, \"I'm sorry to disturb you while you're resting\".",
-      "It is a fixed part of polite Japanese. お忙しいところ (when you're so busy) opens countless emails and phone calls, and 遠いところを (although it's so far) greets a visitor.",
+      "This ところ is the situation someone is in. ところを acknowledges that you're putting them to trouble in spite of it, then goes on to thank, apologise or ask: お休みのところをすみません, \"I'm sorry to disturb you while you're resting\".",
+      "It is a fixed part of polite Japanese. お忙しいところ (when you're so busy) opens countless emails and phone calls, and 遠いところを (although it's so far) thanks a visitor for making the journey.",
     ],
     notes: ["を is often dropped, especially before すみません, 恐れ入りますが and ありがとうございます.", "お忙しい中 means much the same as お忙しいところ and is just as common."],
     match: { before: [word("お忙しい", "忙しい", "遠い", "お疲れ")], blank: [word("ところ")], after: [any(wo, word("すみません", "、"))] },
@@ -336,7 +315,7 @@ export const points: GrammarSource[] = [
     slug: "wo-ii-koto-ni",
     title: "〜をいいことに",
     meaning: "taking advantage of, using … as a convenient excuse",
-    formation: ["Noun + をいいことに", "Plain form + の + をいいことに", "な-adjective + な + のをいいことに"],
+    formation: ["Noun + をいいことに", "Plain form + の + をいいことに", "Noun or な-adjective + な + のをいいことに"],
     explanation: [
       "をいいことに says that someone uses a situation for selfish ends: 親が留守なのをいいことに、一晩中遊んだ, \"taking advantage of his parents being away, he partied all night\".",
       "The speaker disapproves. The situation itself may be harmless, such as someone's kindness or absence, but what the person does with it is wrong.",
@@ -351,21 +330,21 @@ export const points: GrammarSource[] = [
     slug: "ni-taru",
     title: "〜に足る",
     meaning: "worthy of, good enough to",
-    formation: ["Verb dictionary form + に足る + Noun", "取るに足らない (fixed phrase)"],
+    formation: ["Verb dictionary form + に足る + Noun", "Noun + に足る + Noun (信頼に足る人)", "取るに足らない (fixed phrase)"],
     explanation: [
-      "足る is an old form of 足りる, \"to be enough\". Verb + に足る means that something has what it takes to be treated that way: 信頼するに足る人, \"a person worthy of trust\". It can also mean \"sufficient to\": 生活するに足る収入, \"an income sufficient to live on\".",
+      "足る is an old form of 足りる, \"to be enough\". に足る after a verb, or after a noun such as 信頼 (trust), means that something has what it takes to be treated that way: 信頼するに足る人, \"a person worthy of trust\". It can also mean \"sufficient to\": 生活するに足る収入, \"an income sufficient to live on\".",
       "The negative lives on in the everyday phrase 取るに足らない, literally \"not worth picking up\", so \"trivial\" or \"insignificant\".",
     ],
     notes: [
-      "〜に値する (deserve) is close, but it can also follow nouns directly for deserved praise or criticism. に足る is about reaching a sufficient level.",
+      "〜に値する (deserve) is close and is used for praise and criticism alike. に足る is about reaching a sufficient level.",
       "Apart from 取るに足らない, this is written style. You may also see に足りる.",
     ],
     match: [
       { before: [any(all(verb, dictionaryForm), word("なす"))], blank: [ni, word("足る")] },
       { before: [all(verb, dictionaryForm)], blank: [ni, word("足ら"), word("ない")] },
     ],
-    choices: (answer) => (textOf(answer).endsWith("ない") ? ["に限らない", "に反しない", "に応じない"] : ["に反する", "に関する", "にあたる"]),
-    prefer: [220215, 205421, 197340, 228489, 137513, 164180, 105172],
-    skip: [141284, 205143, 195887],
+    choices: (answer) => (textOf(answer).endsWith("ない") ? ["に限らない", "に反しない", "に応じない"] : ["に反する", "に関する", "に伴う"]),
+    prefer: [220215, 205421, 228489, 137513, 164180, 105172],
+    skip: [141284, 205143, 195887, 197340], // 197340: "a small fortune" gives no hint of the blank
   },
 ];
