@@ -6,23 +6,10 @@ const conditional: Pred = (t) => t.form === "仮定形";
 const plainEnding: Pred = any(dictionaryForm, (t) => t.pos === "形容詞" && t.form === "基本形");
 const has = (pattern: RegExp) => (toks: Tok[]) => pattern.test(textOf(toks));
 
-/** The other endings a 〜さえ〜ば blank could take, by the word before ば. */
-const saeForms: Record<string, { negative: string; even: string }> = {
-  あれば: { negative: "なければ", even: "あっても" },
-  すれば: { negative: "しなければ", even: "しても" },
-  いれば: { negative: "いなければ", even: "いても" },
-  なければ: { negative: "あれば", even: "なくても" },
-  よければ: { negative: "よくなければ", even: "よくても" },
-  良ければ: { negative: "良くなければ", even: "良くても" },
-};
-
-/** Wrong ways to finish the first half of 〜も〜ば〜も. */
+/** Wrong ways to finish the first half of 〜も〜ば〜も: none of them can line up two facts. */
 function moBaMoChoices(answer: Tok[]): string[] {
-  const text = textOf(answer);
-  const mo = answer[0].s;
-  if (text.endsWith("いれば")) return [`${mo}いないと`, `${mo}いるほど`, `${mo}いるために`];
-  if (text.endsWith("あれば")) return [`${mo}ないと`, `${mo}あるほど`, `${mo}あるために`];
-  return [`${mo}あれば`, `${mo}ないほど`, `${mo}なくても`];
+  const start = textOf(answer.slice(0, -2)) + answer[answer.length - 2].base;
+  return [`${start}より`, `${start}ほど`, `${start}まで`];
 }
 
 export const points: GrammarSource[] = [
@@ -42,7 +29,7 @@ export const points: GrammarSource[] = [
     match: { before: [any(plainEnding, aux("だ", "な"), word("こと", "一言", "」"))], blank: [particle("くらい", "副助詞")], after: [not(word("なら", "の"))] },
     choices: ["ばかり", "ために", "ところ"],
     en: /\b(so|too|such|enough|at least|incredibly)\b/i,
-    prefer: [10459321, 11175591, 146758, 2741234, 12593702, 2999226, 8864186, 1157335, 213995],
+    prefer: [10459321, 11175591, 146758, 12593702, 2999226, 1157335, 220806, 219155],
   },
   {
     slug: "hodo-wa-nai",
@@ -107,11 +94,8 @@ export const points: GrammarSource[] = [
     ],
     notes: ["たら and なら can appear instead of ば, but ば is the most common partner."],
     match: { blank: [particle("さえ", "係助詞"), all(conditional, base("ある", "する", "いる", "ない", "よい", "良い")), ba] },
-    choices: (answer) => {
-      const verbPart = textOf(answer.slice(1));
-      const forms = saeForms[verbPart] ?? { negative: "なければ", even: "あっても" };
-      return [`しか${verbPart}`, `さえ${forms.negative}`, `さえ${forms.even}`];
-    },
+    // All ungrammatical: "even" and negative forms would only be ruled out by the English.
+    choices: (answer) => [`しか${textOf(answer.slice(1))}`, `さえ${answer[1].base}ほど`, `さえ${answer[1].base}まで`],
     prefer: [12453472, 126866, 233898, 11609766, 177667, 8602044, 142520, 189183],
   },
   {
@@ -126,7 +110,7 @@ export const points: GrammarSource[] = [
     notes: ["だけ says \"only this\" and rules everything else out. こそ says \"this above all\", so it praises or stresses more than it limits."],
     match: { blank: [particle("こそ", "係助詞")] },
     choices: ["しか", "さえ", "ほど"],
-    prefer: [218817, 172857, 10990138, 9451659, 11021619, 119294, 218816, 8670452],
+    prefer: [218817, 172857, 10891223, 9451659, 11021619, 10990138, 119305, 172196],
   },
   {
     slug: "nanka",
@@ -145,9 +129,10 @@ export const points: GrammarSource[] = [
       { before: [any(noun, pos("名詞", "非自立"), (t) => t.form === "連用テ接続")], blank: [particle("なんか", "副助詞")] },
       { before: [plainEnding], blank: [particle("なんて", "副助詞")] },
     ],
-    choices: (answer) => (answer[0].s === "なんか" ? ["しか", "こそ", "ほど"] : ["ほど", "ように", "ために"]),
+    choices: (answer) => (answer[0].s === "なんか" ? ["しか", "ずつ", "ほど"] : ["ほど", "ように", "ために"]),
     en: /\b(believe|know|like|any)\b/i,
-    prefer: [10181627, 2720070, 175283, 4064892, 9506263, 3549918, 9779382, 2852974],
+    prefer: [10181627, 2720070, 9926799, 4064892, 9506263, 175283, 9779382, 2852974],
+    readings: { 9926799: { 夜中: "よなか" } },
   },
   {
     slug: "dake-de-naku",
@@ -158,7 +143,7 @@ export const points: GrammarSource[] = [
       "だけ is \"only\", and でなく is the connecting form of ではない, so the whole thing is \"not only\". The second half adds something more, and the added item normally takes も: 肉だけでなく魚も食べる, \"I eat not only meat but fish too\".",
       "It works with single nouns and with whole descriptions: この店は安いだけでなく、おいしい, \"This place isn't just cheap, it's good\".",
     ],
-    notes: ["だけではなく means the same, and だけじゃなく is the casual version. All of them are neutral, so they suit both speech and writing."],
+    notes: ["だけではなく means the same, and both suit speech and writing. だけじゃなく is the casual version."],
     match: { blank: [particle("だけ", "副助詞"), aux("だ", "で"), base("ない")] },
     choices: ["だけでも", "だけでは", "だけしか"],
     en: /\b(not only|as well as|not just)\b/i,
@@ -177,9 +162,8 @@ export const points: GrammarSource[] = [
     match: { blank: [particle("ばかり", "副助詞"), aux("だ", "で"), base("ない")], after: [(t) => t.s !== "。"] },
     choices: ["ばかりに", "ばかりでは", "ばかりで"],
     en: /\b(not only|as well as|besides|in addition)\b/i,
-    prefer: [109693, 86252, 93718, 104238, 102242, 104724, 114089, 88625],
-    // Wrong furigana (行った).
-    skip: [198993],
+    prefer: [109693, 86252, 93718, 104238, 102242, 104724, 114089, 198993],
+    readings: { 198993: { 行っ: "いっ" } },
   },
   {
     slug: "wa-mochiron",
@@ -192,21 +176,21 @@ export const points: GrammarSource[] = [
     ],
     notes: [
       "だけでなく just adds one thing to another. はもちろん also claims that the first thing is too obvious to need saying.",
+      "はもちろんのこと means the same as はもちろん.",
       "In 彼はもちろん来る, もちろん is simply the adverb \"of course\" (Of course he'll come). Look for the も that follows.",
     ],
     match: { before: [any(noun, pos("名詞", "非自立"))], blank: [particle("は", "係助詞"), word("もちろん")] },
     require: has(/はもちろん.*も/),
     choices: ["のかわりに", "のせいで", "によって"],
     en: /\b(as well as|not to mention|let alone|say nothing of)\b/i,
-    prefer: [3464849, 8892020, 184254, 104263, 90209, 102241, 117303, 232358],
-    // Wrong furigana (弾ける, 行った).
-    skip: [225181, 114826],
+    prefer: [3464849, 8892020, 184254, 104263, 225181, 102241, 117303, 102791],
+    readings: { 225181: { 弾ける: "ひける" }, 114826: { 行っ: "いっ" } },
   },
   {
     slug: "mo-ba-mo",
     title: "〜も〜ば〜も",
     meaning: "both … and …; some … and others …",
-    formation: ["Noun + も + Verb ば-form + Noun + も + Verb", "Noun + も + い-adjective stem + ければ + Noun + も + い-adjective", "Noun + も + なければ + Noun + も + ない (neither … nor)"],
+    formation: ["Noun + も + Verb ば-form + Noun + も + Verb", "Noun + も + い-adjective stem + ければ + Noun + も + い-adjective", "Noun + も / でも + なければ + Noun + も / でも + ない (neither … nor)"],
     explanation: [
       "Here ば isn't a condition. It lines up two facts of the same kind, each marked with も: この店は味もよければ値段も安い, \"This place has good food and low prices too\".",
       "With いる and ある it gives contrasting groups: 泳げる人もいれば泳げない人もいる, \"Some people can swim and some can't\". With two negatives it means \"neither … nor\": 兄弟もいなければ親もいない, \"(He) has neither siblings nor parents\".",
@@ -216,9 +200,8 @@ export const points: GrammarSource[] = [
     require: has(/も(いれ|あれ|なけれ)ば.*も/),
     choices: moBaMoChoices,
     en: /\b(some|others?|sometimes|neither|both|and)\b/i,
-    prefer: [121996, 10359200, 147626, 86408, 227262, 2951466, 10153743, 173228],
-    // Wrong furigana (金).
-    skip: [11327929],
+    prefer: [121996, 10359200, 147626, 86408, 227262, 11327929, 10153743, 150093],
+    readings: { 11327929: { 金: "かね" }, 150093: { 罰: "ばつ" } },
   },
   {
     slug: "to-iu-yori",
@@ -233,7 +216,7 @@ export const points: GrammarSource[] = [
     match: { blank: [particle("と", "格助詞"), all(verb, base("いう")), particle("より", "格助詞")] },
     choices: ["というほど", "というために", "というまで"],
     en: /\b(more|rather|so much)\b/i,
-    prefer: [208891, 86438, 10572051, 172198, 196479, 215239, 87097, 237321],
+    prefer: [208891, 2717277, 10572051, 172198, 153158, 196479, 215239, 10987987],
   },
   {
     slug: "tatoe-te-mo",
@@ -269,9 +252,10 @@ export const points: GrammarSource[] = [
     ],
     match: { blank: [word("いくら")], after: [not(word("か", "でも", "かかっ", "し", "も", "何"))] },
     require: has(/いくら.*(ても|でも)/),
-    choices: ["どうして", "いつか", "だれ"],
+    choices: ["どうして", "まるで", "だれ"],
     en: /\b(no matter|however|too|even if|search as)\b/i,
-    prefer: [10100878, 6015, 168061, 11056627, 820873, 229155, 236706, 75563],
+    prefer: [10100878, 6015, 168061, 11056627, 229152, 81650, 236706, 75563],
+    readings: { 229152: { 年: "とし" } },
   },
   {
     slug: "kagiri",
@@ -283,14 +267,15 @@ export const points: GrammarSource[] = [
       "With verbs of knowing, seeing or hearing, it limits what you can claim: 私の知る限り, \"as far as I know\"; 見た限り, \"from what I saw\". With できる, it means \"as much as possible\": できる限り急ぐ, \"I'll hurry as much as I can\".",
     ],
     notes: [
-      "うちに also covers a stretch of time, but it urges you to act before things change. 限り just states the condition.",
+      "うちに also covers a stretch of time, but often with the idea of acting before things change. 限り just states the condition.",
       "では is often added to the \"as far as\" sense: 私の知る限りでは. 限り is usually written in kanji.",
     ],
     match: { before: [any(dictionaryForm, (t) => t.s === "た" || t.s === "に関する")], blank: [all(word("限り", "かぎり"), pos("名詞"))] },
     require: (toks) => !toks.some((t, i) => t.s === "限り" && toks[i - 1]?.s === "ない"),
-    choices: ["まで", "ほど", "うちに"],
+    choices: ["ばかり", "とたん", "くせに"],
     en: /\bas (long|far|much) as\b/i,
-    prefer: [142847, 177859, 163059, 175116, 202280, 11015728, 8983457, 164420],
+    prefer: [142847, 177859, 163059, 175116, 202280, 11015728, 11488313, 164420],
+    readings: { 11488313: { 辺: "へん" } },
   },
   {
     slug: "ippou-de",
@@ -311,7 +296,7 @@ export const points: GrammarSource[] = [
     ],
     choices: ["おかげ", "途中", "せい"],
     en: /\b(while|hand|however)\b/i,
-    prefer: [210391, 195495, 94235, 76346, 161911, 190056, 190054, 190053],
+    prefer: [210391, 195495, 94235, 76346, 161911, 190056, 190054, 215332],
   },
   {
     slug: "ni-suginai",
@@ -359,6 +344,7 @@ export const points: GrammarSource[] = [
     choices: (answer) =>
       textOf(answer).endsWith("ます") ? ["に過ぎません", "に違いありません", "に反します"] : ["に過ぎない", "に違いない", "に反する"],
     prefer: [10838419, 187212, 189566, 198349, 188977, 237184, 2741236, 12164665],
+    readings: { 237184: { 方: "がた" } },
   },
   {
     slug: "nashi-de",
@@ -376,7 +362,7 @@ export const points: GrammarSource[] = [
     match: { before: [noun], blank: [all(word("なし"), base("ない")), word("で")] },
     choices: ["だけで", "のために", "ばかりで"],
     en: /\bwithout\b/i,
-    prefer: [8616140, 143797, 160676, 10089457, 1123542, 1067285, 2080684, 11713349],
+    prefer: [10081827, 143797, 160676, 12018788, 1123542, 1067285, 2080684, 11713349],
   },
   {
     slug: "gachi",
@@ -404,8 +390,7 @@ export const points: GrammarSource[] = [
     ],
     notes: ["Compare らしい: 子供らしい is childlike in the good, typical way, while 子供っぽい is childish, often a criticism. っぽい is casual and often a little negative."],
     match: [
-      // 怒り gets the wrong reading (いかり) here.
-      { before: [not(word("怒り"))], blank: [all(base("っぽい"), pos("形容詞", "接尾"), (t) => /っぽ(い|く|かっ)$/.test(t.s))] },
+      { blank: [all(base("っぽい"), pos("形容詞", "接尾"), (t) => /っぽ(い|く|かっ)$/.test(t.s))] },
       // One word to the tokeniser, so the verb stem is blanked too.
       { blank: [base("忘れっぽい")] },
     ],
@@ -414,6 +399,10 @@ export const points: GrammarSource[] = [
       return [`${stem}にく${ending}`, `${stem}た${ending}`, `${stem}づら${ending}`];
     },
     en: /\b(forgetful|\w+ish|dusty|like|looks?)\b/i,
-    prefer: [5020194, 2694269, 11147314, 3710895, 144445, 11030180, 75060, 11029748],
+    prefer: [5020194, 2694269, 11147314, 3710895, 144445, 11030180, 10970697, 11029748],
+    // kuromoji reads 怒り as いかり.
+    readings: Object.fromEntries(
+      [9687345, 10970697, 93137, 232922, 215003, 225852, 169601, 182805, 101818, 106961, 124421].map((id) => [id, { 怒り: "おこり" }]),
+    ),
   },
 ];
