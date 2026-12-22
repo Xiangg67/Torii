@@ -3,6 +3,7 @@
  * words with kuromoji (IPADIC), so a point can say exactly which words it
  * blanks out: the topic particle は, not the は inside はな.
  */
+import { counterReading } from "./counterReadings";
 import path from "node:path";
 import kuromoji from "kuromoji";
 import type { FuriganaSegment } from "../../src/content/furigana";
@@ -110,29 +111,57 @@ export function findMatches(toks: Tok[], m: Match): { start: number; length: num
 
 // ---------- Furigana ----------
 
-/** IPADIC prefers some readings Japanese learners rarely meet first. */
-const readingFixes: Record<string, string> = { 日本: "にほん", 日本人: "にほんじん", 日本語: "にほんご" };
+/** IPADIC prefers some readings Japanese learners rarely meet first, and a few wrong ones. */
+const readingFixes: Record<string, string> = {
+  日本: "にほん", 日本人: "にほんじん", 日本語: "にほんご",
+  夜中: "よなか", この間: "このあいだ", その間: "そのあいだ", 茶葉: "ちゃば", 罰: "ばつ",
+};
 
-/** Numbers that change their sound before 時 and 分. */
-const beforeHour: Record<string, string> = { 四: "よ", 七: "しち", 九: "く" };
-const beforeMinute: Record<string, string> = { 一: "いっ", 六: "ろっ", 八: "はっ", 十: "じゅっ" };
+const isNumber = (t: Tok | undefined) => t?.d1 === "数";
 
-/** A word's reading where it depends on its neighbours, or null to keep kuromoji's. */
-function readingInContext(t: Tok, previous: Tok | undefined, next: Tok | undefined): string | null {
-  // 何 is なん before a t, d or n sound (何と, 何でも, 何の), except before に.
-  if (t.s === "何" && next && /^[たちつてとだぢづでどなぬねの]/.test(next.reading || next.s)) return "なん";
-  // On its own 他 is ほか; た is for compounds.
-  if (t.s === "他" && next && /^[のにはなをでも]$/.test(next.s)) return "ほか";
-  if (next?.s === "時" && next.d1 === "接尾") return beforeHour[t.s] ?? null;
-  if (next?.s === "分" && next.reading.endsWith("ん") && next.d1 === "接尾") return beforeMinute[t.s] ?? null;
-  if (t.s === "分" && t.d1 === "接尾" && previous && /[一三四六八十134680１３４６８０]$/.test(previous.s)) return "ぷん";
-  return null;
+/** Readings that depend on the neighbouring words, by position. */
+function contextReadings(toks: Tok[]): (string | undefined)[] {
+  const out: (string | undefined)[] = [];
+  toks.forEach((t, i) => {
+    const previous = toks[i - 1];
+    const next = toks[i + 1];
+    const after = next?.s ?? "";
+    // 何 is なん before a t, d or n sound (何と, 何でも, 何の), except before に.
+    if (t.s === "何" && !isNumber(t) && next && /^[たちつてとだぢづでどなぬねの]/.test(next.reading || after)) out[i] = "なん";
+    // On its own 他 is ほか; た is for compounds.
+    if (t.s === "他" && /^(の|に|は|な|なら|を|でも)$/.test(after)) out[i] = "ほか";
+    // 金 is money (かね) unless something is made of it (金の指輪).
+    if (t.s === "金" && t.d1 !== "接尾" && (/^[がをはも]$/.test(after) || (after === "の" && /^(ない|無い|ため)$/.test(toks[i + 2]?.s ?? "")))) out[i] = "かね";
+    // 間 as "while" or "between" is あいだ; あっという間 and 知らぬ間 keep ま.
+    if (t.s === "間" && t.reading === "ま" && previous && previous.base !== "いう" && previous.s !== "ぬ" && (/^(動詞|助動詞|形容詞)$/.test(previous.pos) || /^(の|この|その|て)$/.test(previous.s))) out[i] = "あいだ";
+    // 今 before an activity (今仕事中) is いま; こん belongs to 今学期.
+    if (t.s === "今" && t.pos === "接頭詞" && next?.d1 === "サ変接続") out[i] = "いま";
+    if (t.s === "怒り" && after === "っぽい") out[i] = "おこり";
+    if (t.s === "辺" && previous?.pos === "連体詞") out[i] = "へん";
+    if (t.s === "方" && previous?.s === "婦人") out[i] = "がた";
+    if (t.s === "淹" && /^れ/.test(after)) out[i] = "い";
+    if (t.s === "小屋" && previous?.pos === "名詞") out[i] = "ごや";
+    if (t.s === "中" && t.d1 === "接尾" && previous?.s === "日") out[i] = "じゅう";
+    if (t.s === "十分" && /^(間|後|前)$/.test(after)) out[i] = "じゅっぷん";
+
+    if (!previous || !isNumber(previous) || !(t.d1 === "接尾" || /^[百千]$/.test(t.s))) return;
+    let first = i - 1;
+    while (first > 0 && isNumber(toks[first - 1])) first--;
+    const number = toks.slice(first, i).map((x) => x.s).join("");
+    const afterMonth = first > 0 && toks[first - 1].s.endsWith("月");
+    const fixed = counterReading(number, t.s, t.reading, afterMonth);
+    if (fixed.number && previous.reading) out[i - 1] = fixed.number;
+    if (fixed.counter) out[i] = fixed.counter;
+    if (fixed.beforeNumber && i - 2 >= first) out[i - 2] = fixed.beforeNumber;
+  });
+  return out;
 }
 
 /** The words with their readings corrected in context. `fixes`: corrections for this sentence, by word. */
 export function withReadings(toks: Tok[], fixes: Record<string, string> = {}): Tok[] {
+  const context = contextReadings(toks);
   return toks.map((t, i) => {
-    const reading = fixes[t.s] ?? readingInContext(t, toks[i - 1], toks[i + 1]);
+    const reading = fixes[t.s] ?? context[i] ?? readingFixes[t.s];
     return reading ? { ...t, reading } : t;
   });
 }

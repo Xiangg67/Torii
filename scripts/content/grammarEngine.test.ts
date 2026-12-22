@@ -43,6 +43,17 @@ describe("furigana", () => {
     expect(read("他の本")).toBe("ほかのほん");
   });
 
+  it("reads counters and words that depend on their neighbours", () => {
+    const read = (text: string) => withReadings(tokenize(text)).map((t) => t.reading || t.s).join("");
+    expect(read("一人で行く")).toBe("ひとりでいく");
+    expect(read("五月一日")).toBe("ごがつついたち");
+    expect(read("二十日に")).toBe("はつかに");
+    expect(read("長い間")).toBe("ながいあいだ");
+    expect(read("間がない")).toBe("まがない");
+    expect(read("金がない")).toBe("かねがない");
+    expect(read("金の指輪")).toBe("きんのゆびわ");
+  });
+
   it("takes a hand-written reading for one sentence", () => {
     const toks = withReadings(tokenize("好奇心を抱いて"), { 抱い: "いだい" });
     expect(segmentsOf(toks).at(-2)).toEqual({ text: "抱", reading: "いだ" });
