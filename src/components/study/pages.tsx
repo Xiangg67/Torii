@@ -34,7 +34,7 @@ const orderNote = { vocab: "most common first", kanji: "most common first", gram
 // ---------- Section landing ----------
 
 export function SectionLanding({ section }: { section: LessonSection }) {
-  // Grammar covers N5 for now; Levels without content aren't listed.
+  // Levels without content aren't listed.
   const levels = jlptLevels
     .map((level) => ({ level, items: itemCount(section, level), lessons: lessonCount(section, level) }))
     .filter((l) => l.items > 0);
@@ -53,8 +53,10 @@ export function SectionLanding({ section }: { section: LessonSection }) {
   );
 }
 
+/** Every Grammar Point, one JLPT Level at a time: there are too many for one open list. */
 async function GrammarIndex() {
   const points = await grammarList();
+  const byLevel = jlptLevels.map((level) => ({ level, points: points.filter((g) => g.level === level) })).filter((l) => l.points.length > 0);
   return (
     <section aria-labelledby="all-grammar" className="mt-10">
       <h2 id="all-grammar" className="text-[11px] font-medium tracking-poster text-ink-soft uppercase">
@@ -62,20 +64,27 @@ async function GrammarIndex() {
       </h2>
       <p className="mt-1 text-sm text-ink-soft">
         All {points.length} are Drafts: written by Torii and not yet checked by a qualified reviewer. Spot a mistake? Each page has a
-        &ldquo;Report a problem&rdquo; button. Grammar for N4 to N1 comes later.
+        &ldquo;Report a problem&rdquo; button.
       </p>
-      <ol className="mt-3 grid gap-x-6 sm:grid-cols-2">
-        {points.map((g) => (
-          <li key={g.slug} className="border-b border-line">
-            <Link href={grammarHref(g)} className="flex items-baseline gap-3 py-2.5 hover:text-accent">
-              <span lang="ja" className="font-jp text-lg">
-                {g.title}
-              </span>
-              <span className="truncate text-sm text-ink-soft">{g.meaning}</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
+      {byLevel.map(({ level, points }, i) => (
+        <details key={level} open={i === 0} className="mt-3 border-t border-line pt-3">
+          <summary className="cursor-pointer font-medium">
+            {level} <span className="text-sm font-normal text-ink-soft">· {points.length} Grammar Points</span>
+          </summary>
+          <ol className="mt-1 grid gap-x-6 sm:grid-cols-2">
+            {points.map((g) => (
+              <li key={g.slug} className="border-b border-line">
+                <Link href={grammarHref(g)} className="flex items-baseline gap-3 py-2.5 hover:text-accent">
+                  <span lang="ja" className="shrink-0 font-jp text-lg">
+                    {g.title}
+                  </span>
+                  <span className="truncate text-sm text-ink-soft">{g.meaning}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </details>
+      ))}
     </section>
   );
 }

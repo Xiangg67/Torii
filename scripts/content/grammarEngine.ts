@@ -113,6 +113,30 @@ export function findMatches(toks: Tok[], m: Match): { start: number; length: num
 /** IPADIC prefers some readings Japanese learners rarely meet first. */
 const readingFixes: Record<string, string> = { 日本: "にほん", 日本人: "にほんじん", 日本語: "にほんご" };
 
+/** Numbers that change their sound before 時 and 分. */
+const beforeHour: Record<string, string> = { 四: "よ", 七: "しち", 九: "く" };
+const beforeMinute: Record<string, string> = { 一: "いっ", 六: "ろっ", 八: "はっ", 十: "じゅっ" };
+
+/** A word's reading where it depends on its neighbours, or null to keep kuromoji's. */
+function readingInContext(t: Tok, previous: Tok | undefined, next: Tok | undefined): string | null {
+  // 何 is なん before a t, d or n sound (何と, 何でも, 何の), except before に.
+  if (t.s === "何" && next && /^[たちつてとだぢづでどなぬねの]/.test(next.reading || next.s)) return "なん";
+  // On its own 他 is ほか; た is for compounds.
+  if (t.s === "他" && next && /^[のにはなをでも]$/.test(next.s)) return "ほか";
+  if (next?.s === "時" && next.d1 === "接尾") return beforeHour[t.s] ?? null;
+  if (next?.s === "分" && next.reading.endsWith("ん") && next.d1 === "接尾") return beforeMinute[t.s] ?? null;
+  if (t.s === "分" && t.d1 === "接尾" && previous && /[一三四六八十134680１３４６８０]$/.test(previous.s)) return "ぷん";
+  return null;
+}
+
+/** The words with their readings corrected in context. `fixes`: corrections for this sentence, by word. */
+export function withReadings(toks: Tok[], fixes: Record<string, string> = {}): Tok[] {
+  return toks.map((t, i) => {
+    const reading = fixes[t.s] ?? readingInContext(t, toks[i - 1], toks[i + 1]);
+    return reading ? { ...t, reading } : t;
+  });
+}
+
 /** One word as furigana segments: kana around the kanji is split off, e.g. 飲ん/のん → [飲|の][ん]. */
 export function tokenSegments(t: Tok): FuriganaSegment[] {
   if (![...t.s].some(isKanji) || !t.reading) return [{ text: t.s }];
@@ -173,17 +197,20 @@ export interface PointSource {
    * find the blank, but `en` and `require` don't apply. Others fill any gap.
    */
   prefer?: number[];
+  /** Corrects a wrong reading (furigana) in one sentence: { 143522: { 行っ: "おこなっ" } }, by word as split. */
+  readings?: Record<number, Record<string, string>>;
   /** Tatoeba sentence IDs never to use: a lookalike, a poor translation or wrong furigana. */
   skip?: number[];
 }
 
-export function exampleFrom(c: Candidate, start: number, length: number, choices: string[]): ExampleSentence {
-  const answerToks = c.toks.slice(start, start + length);
+export function exampleFrom(c: Candidate, start: number, length: number, choices: string[], readings?: Record<string, string>): ExampleSentence {
+  const toks = withReadings(c.toks, readings);
+  const answerToks = toks.slice(start, start + length);
   return {
     id: c.id,
-    before: segmentsOf(c.toks.slice(0, start)),
+    before: segmentsOf(toks.slice(0, start)),
     answer: segmentsOf(answerToks),
-    after: segmentsOf(c.toks.slice(start + length)),
+    after: segmentsOf(toks.slice(start + length)),
     answerKana: segmentsOf(answerToks).map((seg) => seg.reading ?? toHiragana(seg.text)).join(""),
     choices,
     en: c.en.text,
@@ -256,7 +283,7 @@ export function pickExamples(
   for (const { c, start, length } of scored) {
     if (seen.has(c.text)) continue;
     seen.add(c.text);
-    out.push(exampleFrom(c, start, length, choicesFor(point, c.toks.slice(start, start + length), c.toks)));
+    out.push(exampleFrom(c, start, length, choicesFor(point, c.toks.slice(start, start + length), c.toks), point.readings?.[c.id]));
     if (out.length >= count) break;
   }
   return out;

@@ -1,3 +1,414 @@
-import type { GrammarSource } from "../source";
+import { all, any, aux, base, not, particle, pos, word, type Match, type Pred, type Tok } from "../../../scripts/content/grammarEngine";
+import { te, textOf, type GrammarSource } from "../source";
 
-export const points: GrammarSource[] = [];
+const comma = word("、");
+/** The end of a clause in its plain form: 行った, 高い, だ, 食べない. */
+const plainEnd: Pred = (t) => (t.pos === "動詞" || t.pos === "形容詞" || t.pos === "助動詞") && t.form === "基本形";
+const pastTa: Pred = (t) => t.pos === "助動詞" && t.base === "た" && (t.s === "た" || t.s === "だ");
+const says = (re: RegExp) => (toks: Tok[]) => re.test(textOf(toks));
+
+/** 反して, 反し and so on, from the verb 反する. */
+const hansuru: Match = { before: [particle("に")], blank: [all(pos("動詞"), base("反する", "反す")), te] };
+
+export const points: GrammarSource[] = [
+  {
+    slug: "sei-ka",
+    title: "〜せいか",
+    meaning: "perhaps because (the speaker isn't certain)",
+    formation: ["Verb / い-adjective (plain form) + せいか", "な-adjective + なせいか", "Noun + のせいか"],
+    explanation: [
+      "せいか names a likely cause without committing to it. It is せい (the blame, the cause) plus the か of doubt, so the feeling is \"maybe it's because …\". 寝不足のせいか、頭が重い means \"maybe because I didn't get enough sleep, my head feels heavy\".",
+      "The result is stated as a fact; only the reason is a guess. The result is often something unwelcome, but it can also be neutral, or simply something the speaker has noticed.",
+    ],
+    notes: [
+      "せいで states the cause as certain and blames it. せいか leaves room for doubt.",
+      "The fuller form せいなのか sounds a little more hesitant. For a good result, おかげか is also possible.",
+    ],
+    match: { before: [any(particle("の"), plainEnd, aux("だ", "な"))], blank: [word("せい"), particle("か")], after: [not(word("な", "も", "と"))] },
+    en: /\b(maybe|perhaps|possibly|because)\b/i,
+    prefer: [11045448, 11014037, 85717, 11056109, 76786, 2675532],
+    skip: [144889, 10071135, 10987762, 3052156],
+    choices: ["くせに", "たびに", "わりに"],
+  },
+  {
+    slug: "ni-yotte-wa",
+    title: "〜によっては",
+    meaning: "depending on; in some cases, with some …",
+    formation: ["Noun + によっては"],
+    explanation: [
+      "によっては picks out some cases from many and says that in those cases something happens or may happen. 店によっては、カードが使えません means \"some shops don't take cards\", literally \"depending on the shop, you can't use a card\".",
+      "Natural English often turns it into \"some\": 人によっては is \"for some people\". The sentence tends to end with a possibility, such as こともある (it sometimes happens that) or かもしれない (might).",
+    ],
+    notes: [
+      "によって on its own says that things vary over the whole range: 店によって値段が違う, prices differ from shop to shop. によっては looks at only some of the cases.",
+      "場合によっては is a set phrase: \"in some circumstances\", \"if need be\".",
+    ],
+    match: { before: [pos("名詞")], blank: [word("によって"), particle("は")] },
+    en: /\b(some|sometimes|depending)\b/i,
+    prefer: [8586645, 145905, 1031915, 942212, 2257377, 123775, 79493, 121341],
+    skip: [145265, 9676068, 74911, 150680, 209450, 175099],
+    choices: ["にとっては", "にしては", "にわたっては"],
+  },
+  {
+    slug: "ni-shitemo",
+    title: "〜にしても / 〜にしろ",
+    meaning: "even if, granted that; whatever, whichever (with a question word)",
+    formation: [
+      "Verb / い-adjective (plain form) + にしても",
+      "Noun / な-adjective (+ である) + にしても",
+      "Question word … + にしても",
+    ],
+    explanation: [
+      "にしても accepts something for the sake of argument, then says that the main point still stands. 忙しいにしても、電話くらいできるはずだ means \"even granting that you're busy, you should be able to manage a phone call\".",
+      "With a question word it means \"whatever\", \"whichever\" and so on: どこに住むにしても、お金はかかる, wherever you live, it costs money. にしろ and にせよ mean the same but sound stiffer; にせよ is the most formal.",
+    ],
+    notes: [
+      "Compared with としても, which often sets up an imaginary case, にしても tends to deal with something that is true, or may well be.",
+      "In the pattern 〜ないにしても, it means \"if not …\": 完璧ではないにしても、よくできている, it's well done, if not perfect.",
+    ],
+    match: { before: [plainEnd], blank: [word("に"), word("し"), word("て"), word("も")] },
+    en: /\b(whatever|whichever|whoever|wherever|no matter|in doing|if any|if ever|if not|given|granted|admitting|even)\b/i,
+    prefer: [9816977, 233620, 95831, 199371, 10185217, 118102, 117729, 1075190],
+    choices: ["からには", "どころか", "くせに"],
+  },
+  {
+    slug: "to-shitemo",
+    title: "〜としても",
+    meaning: "even if, even supposing",
+    formation: ["Verb / い-adjective (plain form) + としても", "Noun / な-adjective + だ + としても"],
+    explanation: [
+      "としても supposes that something is the case, then says it would make no difference. 今すぐ出たとしても、間に合わない means \"even if we left right now, we wouldn't make it\".",
+      "The case may be imaginary, unlikely or simply unknown. た before としても doesn't have to be about the past: it just treats the case as if it had already happened. たとえ or 仮に at the start strengthens the \"even if\".",
+    ],
+    notes: [
+      "ても covers ordinary \"even if\" as well as \"even though\" for real events. としても makes it clear that you are only supposing.",
+      "Don't confuse it with noun + としても (also as: 作家としても有名, famous as a writer too), or with 〜ようとしても (even if you try to).",
+    ],
+    match: { before: [plainEnd], blank: [word("として"), particle("も")] },
+    en: /\b(even|if|no matter|granting|granted|supposing)\b/i,
+    prefer: [1889604, 4214960, 204062, 869807, 188192, 203570, 143598, 205864],
+    skip: [10926537, 203561],
+    choices: ["からには", "どころか", "おかげで"],
+  },
+  {
+    slug: "ta-tokoro-de",
+    title: "〜たところで",
+    meaning: "even if (it won't do any good)",
+    formation: ["Verb (た-form) + ところで"],
+    explanation: [
+      "たところで says that doing something won't help, or won't change the result. 急いだところで、もう間に合わない means \"even if we hurry, it's too late now\".",
+      "What follows is a negative verdict: a verb in ない, or words such as 無駄だ (it's pointless) and しょうがない (it can't be helped). It's the speaker's judgement, so it doesn't lead into a request or a plan. いくら or a question word often comes first: いくら言ったところで, however much you say.",
+    ],
+    notes: [
+      "ても is neutral, but たところで sounds resigned or dismissive.",
+      "A lookalike means \"just when, at the point where\": 駅に着いたところで電話が鳴った, the phone rang just as I got to the station. The verdict that follows tells you which one you have.",
+    ],
+    match: { before: [pastTa], blank: [word("ところ"), word("で")], after: [not(word("は", "す"))] },
+    require: says(/無駄|ない|なら|しょうが/),
+    en: /\b(no|not|nothing|never|won't|don't|can't|useless|pointless)\b/i,
+    prefer: [9152795, 1889593, 118532, 9434779, 189386, 10068230],
+    // The first four get a wrong reading (何の as なにの, 一票, 話).
+    skip: [10888782, 9647806, 167605, 179204, 202882, 162714, 154452, 6855697, 9596892, 6466448, 125878, 165847],
+    choices: ["とたんに", "からには", "ついでに"],
+  },
+  {
+    slug: "ni-kakawarazu",
+    title: "〜にかかわらず",
+    meaning: "regardless of, whether or not",
+    formation: ["Noun + にかかわらず", "Verb (dictionary form) + Verb (ない-form) + にかかわらず", "Pair of opposites (好き嫌い, 晴雨) + にかかわらず"],
+    explanation: [
+      "にかかわらず says that a certain factor plays no part in what happens. 経験にかかわらず、だれでも参加できます means \"anyone can take part, regardless of experience\".",
+      "The noun is usually something that varies, such as age, weather or cost, or a pair of opposites: 勝ち負けにかかわらず, win or lose. With verbs, put the positive and negative side by side: 行く行かないにかかわらず, whether you go or not. You'll see it written in kana or as 関わらず.",
+    ],
+    notes: [
+      "Watch the も: にもかかわらず means \"in spite of\" and introduces a fact (雨にもかかわらず, in spite of the rain).",
+      "好むと好まざるとにかかわらず, \"whether you like it or not\", is a set phrase that keeps an old negative form.",
+    ],
+    match: { before: [particle("に")], blank: [all(pos("動詞"), base("かかわる", "関わる")), word("ず")] },
+    en: /\b(regardless|whether|irrespective|rain or shine|like it or not)\b/i,
+    prefer: [121782, 1230892, 74784, 206744, 195187, 88748, 173765, 142998],
+    skip: [1179403, 179669, 85895, 13428542],
+    choices: ["基づいて", "わたって", "応じて"],
+  },
+  {
+    slug: "wo-towazu",
+    title: "〜を問わず",
+    meaning: "regardless of, no matter what",
+    formation: ["Noun + を問わず"],
+    explanation: [
+      "問う means \"to ask\" or \"to make an issue of\", so を問わず is \"without asking about …\". It says that every case is treated alike: 経験を問わず募集しています means \"we're hiring, with or without experience\".",
+      "It goes with nouns that cover a range, such as 年齢 (age), 国籍 (nationality) and 季節 (season), and with pairs such as 男女 (men and women) and 昼夜 (day and night).",
+    ],
+    notes: [
+      "It's close to にかかわらず, but only follows nouns. It's common in notices, adverts and the news.",
+      "のいかんを問わず is a very formal extension: \"whatever the … may be\".",
+    ],
+    match: { before: [particle("を")], blank: [all(pos("動詞"), base("問う")), word("ず")] },
+    prefer: [121778, 151017, 629091, 210037, 77331],
+    skip: [121342],
+    choices: ["めぐって", "込めて", "除いて"],
+  },
+  {
+    slug: "wa-tomokaku",
+    title: "〜はともかく",
+    meaning: "setting … aside; never mind …, but",
+    formation: ["Noun + はともかく", "Question clause + か(どうか) + はともかく"],
+    explanation: [
+      "はともかく puts one matter to the side so that you can get to the one that counts. 値段はともかく、味は最高だ means \"never mind the price, the taste is superb\".",
+      "The thing set aside isn't denied. It may even be a weak point that you'd rather not discuss, as with the price above. The second half usually takes は too, because the two are being compared.",
+    ],
+    notes: [
+      "冗談はともかく is a set phrase for getting back to business: \"joking aside\".",
+      "ともかく at the start of a sentence is an adverb: \"anyway\", \"in any case\".",
+    ],
+    match: { blank: [particle("は"), word("ともかく")] },
+    prefer: [183637, 12574119],
+    // 超常的 gets a wrong reading in this one.
+    skip: [75996],
+    choices: ["はもちろん", "にしては", "どころか"],
+  },
+  {
+    slug: "mono-no",
+    title: "〜ものの",
+    meaning: "although, but",
+    formation: ["Verb / い-adjective (plain form) + ものの", "な-adjective + な + ものの", "Noun / な-adjective + である + ものの", "Noun + とはいうものの"],
+    explanation: [
+      "ものの admits that something is true, then says that things didn't go on as you'd expect. 参加すると言ったものの、自信がない means \"I did say I'd take part, but I'm not confident\".",
+      "It's especially common after a た-form: you did the first thing, but the result was missing or disappointing. It belongs mostly to writing and careful speech.",
+    ],
+    notes: [
+      "What follows is a fact or a state, not a request, an order or a suggestion. Use けど or が for those.",
+      "のに adds surprise or complaint; ものの stays calm and simply notes the gap.",
+    ],
+    match: { blank: [particle("ものの", "接続助詞")] },
+    prefer: [198491, 3597435, 12018770, 10548218, 11637478, 228436, 75487, 3246945],
+    skip: [11992680, 11992681, 188575, 78255],
+    choices: ["おかげで", "からには", "ついでに"],
+  },
+  {
+    slug: "nagara-mo",
+    title: "〜ながら(も)",
+    meaning: "although, while (being)",
+    formation: ["Verb (stem) + ながら(も)", "い-adjective + ながら(も)", "な-adjective / Noun + ながら(も)"],
+    explanation: [
+      "Besides \"while doing\", ながら can join two facts that don't sit easily together. 狭いながらも楽しい家です means \"it's small, but it's a happy home\". Adding も makes the \"although\" sense clear.",
+      "With verbs, it takes this meaning mostly after ones that describe a state or what's in someone's mind: 知りながら (although they know), 思いながらも (while thinking), ありながら (despite having). Both halves share the same subject.",
+    ],
+    notes: [
+      "With an action verb and no も, ながら normally means \"while\": 歩きながら話す, talk while walking.",
+      "Some fixed phrases use it too: 残念ながら (unfortunately), しかしながら (however).",
+      "It's more formal than けど or のに.",
+    ],
+    en: /though|despite|with all/i,
+    match: [
+      { before: [not(word("残念", "遺憾", "しかし", "我"))], blank: [word("ながら"), particle("も")] },
+      { before: [all(any(pos("動詞"), pos("形容詞")), base("知る", "ある", "いる"))], blank: [word("ながら")], after: [not(particle("も"))] },
+      { before: [word("俳優")], blank: [word("ながら")], after: [comma] },
+    ],
+    prefer: [11911125, 13201667, 13795145, 78923, 146824, 12574327, 106872, 144578],
+    skip: [104088, 88727, 147360, 76655, 88676, 86975, 155861, 88675],
+    choices: ["だけに", "ばかりか", "どころか"],
+  },
+  {
+    slug: "hanmen",
+    title: "〜反面 / 〜半面",
+    meaning: "on the other hand, while also",
+    formation: ["Verb / い-adjective (plain form) + 反面", "な-adjective + な / である + 反面", "Noun + である / の + 反面", "Sentence. その反面、…"],
+    explanation: [
+      "反面 shows two opposite sides of the same thing, often one good and one bad. 都会は便利な反面、家賃が高い means \"the city is convenient, but on the other hand rents are high\".",
+      "その反面 does the same job between two clauses or sentences: \"at the same time, though\". It can be written 反面 or 半面.",
+    ],
+    notes: [
+      "一方で can also compare two different people or things. 反面 stays with one subject and turns it over to show its other side.",
+      "It describes; it doesn't give a reason or lead into a request.",
+    ],
+    match: { before: [any(word("その", "の", "な"), plainEnd)], blank: [word("反面", "半面")], after: [not(particle("に"))] },
+    prefer: [75795, 210359, 1169081, 204988, 169778],
+    skip: [79270],
+    choices: ["最中", "通り", "途端"],
+  },
+  {
+    slug: "ni-hanshite",
+    title: "〜に反して",
+    meaning: "contrary to, against",
+    formation: ["Noun + に反して", "Noun + に反する + Noun"],
+    explanation: [
+      "に反して says that what happened goes against something: an expectation, a wish, a rule. 予報に反して、一日中晴れていた means \"contrary to the forecast, it was sunny all day\".",
+      "The nouns before it are mostly of a few kinds: 予想 and 期待 (expectations), 意志 and 希望 (will and wishes), 規則 and 約束 (rules and promises). As a verb at the end of a sentence, に反する means \"to be against\": 規則に反する, it's against the rules.",
+    ],
+    notes: [
+      "It sounds formal. In everyday speech, 思ったのと違って (not what I thought) does the same work as 予想に反して.",
+      "それに反して joins two sentences that contrast: \"on the contrary\", \"whereas\".",
+    ],
+    match: hansuru,
+    en: /\b(against|contrary)\b/i,
+    require: (toks) => !/それに反して|反してい/.test(textOf(toks)),
+    prefer: [11013904, 393792, 106277, 10302061, 89073, 101124, 191052, 115495],
+    choices: ["基づいて", "応じて", "沿って"],
+  },
+  {
+    slug: "dokoro-ka",
+    title: "〜どころか",
+    meaning: "far from …, quite the opposite; let alone …, not even",
+    formation: ["Verb / い-adjective (plain form) + どころか", "な-adjective (+ な) + どころか", "Noun + どころか"],
+    explanation: [
+      "どころか throws out one idea and replaces it with something much further along. Often the truth is the opposite: 痩せるどころか、太ってしまった means \"far from losing weight, I put some on\".",
+      "In the other use, even a much lower bar isn't met: 漢字どころか、ひらがなも読めない, \"can't even read hiragana, let alone kanji\". Here も or さえ and a negative follow.",
+    ],
+    notes: [
+      "ばかりか adds something in the same direction (\"not only … but also\"). どころか pushes the first idea aside as nowhere near the truth.",
+      "それどころか starts a new sentence: \"on the contrary\", \"in fact\".",
+      "It can't lead into a request or an order.",
+    ],
+    match: { before: [any(pos("名詞"), plainEnd)], blank: [word("どころか")] },
+    en: /\b(far from|let alone|instead of|much less|rather than|not to mention)\b/i,
+    require: (toks) => !/それどころか/.test(textOf(toks)),
+    prefer: [83789, 112687, 158286, 92612, 182622, 235835, 205101, 153583],
+    skip: [84611, 76259, 398662],
+    choices: ["くせに", "からには", "だけに"],
+  },
+  {
+    slug: "dokoro-dewa-nai",
+    title: "〜どころではない",
+    meaning: "be in no position to; this is no time for",
+    formation: ["Noun + どころではない", "Verb (dictionary form / ている) + どころではない"],
+    explanation: [
+      "どころではない says that something is out of the question because the situation is too busy, too hard or too serious for it. 頭が痛くて、勉強どころではない means \"my head hurts so much that studying is out of the question\".",
+      "The reason usually comes first, with て, で or から. In speech it becomes どころじゃない, and それどころじゃない on its own means \"I can't think about that right now\".",
+    ],
+    notes: [
+      "The form is close to どころか, but the job is different: どころか corrects a statement, どころではない turns down an activity.",
+      "It isn't about lacking skill. 忙しくてテニスどころではない means you're too busy for tennis, not that you can't play.",
+    ],
+    match: { blank: [word("どころ")], after: [any(word("じゃ"), word("で"))] },
+    en: /\btoo\b|no time|no way|not the time/i,
+    prefer: [11365420, 12198229, 10685578, 11958110, 82529, 10107031],
+    choices: ["わけ", "つもり", "ばかり"],
+  },
+  {
+    slug: "wo-nuki-ni",
+    title: "〜抜きで / 〜抜きに",
+    meaning: "without, leaving out",
+    formation: ["Noun + 抜きで", "Noun + は抜きにして", "Noun + を抜きにして(は)", "Noun + 抜きの + Noun"],
+    explanation: [
+      "抜き comes from 抜く (to pull out), so 抜きで means \"with … taken out\". 朝食抜きで出かけた means \"I went out without breakfast\". The missing thing is one you'd normally expect to be there: a meal, an ingredient, a member of the group.",
+      "は抜きにして is a common way to propose dropping something: お世辞は抜きにして, \"leaving flattery aside\". を抜きにしては plus a negative means \"you can't … without\": 彼を抜きにしては始められない, we can't start without him.",
+    ],
+    notes: [
+      "なしで is the general word for \"without\". 抜きで suggests that something usual has been deliberately left out or skipped.",
+      "冗談抜きで means \"no joking\", \"seriously\". On a menu, わさび抜き is \"no wasabi\".",
+    ],
+    match: { before: [any(pos("名詞"), particle("は"))], blank: [word("抜き"), any(word("で"), word("に"))], after: [not(word("し"))] },
+    en: /\b(without|skip|enough)\b/i,
+    prefer: [3386451, 1213915, 8831847, 8002485, 10893316, 126172, 8734067],
+    choices: (answer) => (answer[answer.length - 1].s === "に" ? ["だけに", "込みに", "向けに"] : ["だけで", "込みで", "向けで"]),
+  },
+  {
+    slug: "wo-megutte",
+    title: "〜をめぐって",
+    meaning: "over, concerning (a dispute or debate)",
+    formation: ["Noun + をめぐって", "Clause + か + をめぐって", "Noun + をめぐる + Noun"],
+    explanation: [
+      "めぐる means \"to go around\", and をめぐって puts an issue in the middle with people arguing, competing or gossiping around it. 遺産をめぐって兄弟が争っている means \"the brothers are fighting over the inheritance\".",
+      "Expect words of conflict or discussion afterwards: 対立する (be opposed), 議論する (debate), 意見が分かれる (opinions are divided). It's common in the news, and before a noun it becomes をめぐる: 土地をめぐる争い, a dispute over land.",
+    ],
+    notes: ["について covers any topic, including one person's quiet thoughts. をめぐって needs several people or sides, so you can't say 趣味をめぐって話します for \"I'll talk about my hobbies\"."],
+    match: { blank: [word("をめぐって")] },
+    skip: [98536],
+    prefer: [141765, 191098, 228374, 207533, 173087, 117170, 174095],
+    choices: ["を問わず", "を込めて", "を除いて"],
+  },
+  {
+    slug: "wo-kikkake-ni",
+    title: "〜をきっかけに / 〜を契機に",
+    meaning: "taking … as a start; prompted by",
+    formation: ["Noun + をきっかけに(して)", "Verb (plain form) + の + をきっかけに", "Noun + を契機に(して) (formal)"],
+    explanation: [
+      "きっかけ is the thing that sets something off. をきっかけに names an event that led to a new action or a change: 旅行をきっかけに、写真を始めた means \"a trip got me started on photography\".",
+      "を契機に says the same in a stiffer way. It suits turning points worth writing about, such as retirement, an election or a rise in share prices, and is common in the news.",
+    ],
+    notes: [
+      "The event is a trigger, not the full reason, so it isn't the same as から or ので. What follows is something new that began, or something that changed.",
+      "がきっかけで is just as common: 旅行がきっかけで, thanks to a trip. To ask how something began, say きっかけは何ですか.",
+    ],
+    match: { before: [particle("を")], blank: [word("きっかけ", "契機"), word("に")] },
+    prefer: [75275, 75903, 76270],
+    choices: ["めぐって", "問わず", "込めて"],
+  },
+  {
+    slug: "wo-moto-ni",
+    title: "〜をもとに",
+    meaning: "based on, using … as material",
+    formation: ["Noun + をもとに(して)", "Noun + をもとにした + Noun"],
+    explanation: [
+      "もと is a source or foundation. をもとに says that something was made or worked out from it: 昔話をもとに歌を作った means \"I made a song based on an old tale\".",
+      "The noun is raw material, such as a novel, data, or something you've lived through, and the verb is usually one of making, writing, deciding or thinking. The result can be quite different from the source. It's also written 基に or 元に.",
+    ],
+    notes: [
+      "に基づいて means keeping to a rule, a fact or a standard. をもとに means starting from something and building on it. A film can be described either way, but for \"according to the law\" use 法律に基づいて.",
+      "元に戻す (put back as it was) is a different phrase.",
+    ],
+    match: { before: [particle("を")], blank: [word("もと", "基"), word("に")], after: [not(word("もどし", "戻し"))] },
+    en: /\b(based|basis|built)\b/i,
+    prefer: [11294870, 222913, 211103, 227497, 103682],
+    skip: [11294867],
+    choices: ["最後に", "目的に", "無駄に"],
+  },
+  {
+    slug: "ni-motozuite",
+    title: "〜に基づいて",
+    meaning: "based on, in accordance with",
+    formation: ["Noun + に基づいて", "Noun + に基づく / に基づいた + Noun"],
+    explanation: [
+      "に基づいて says that an action or judgement rests on something firm: facts, data, experience, a rule. 調査に基づいて計画を立てた means \"we drew up the plan on the basis of a survey\".",
+      "に基づいている at the end of a sentence means \"is based on\": この話は事実に基づいている, this story is based on fact. It's formal, and common in reports, law and science.",
+    ],
+    notes: [
+      "をもとに uses something as material and can change it freely. に基づいて stays true to its basis, so it's the one for laws, rules and evidence.",
+      "The spelling is づ, not ず: もとづいて.",
+    ],
+    match: { before: [particle("に")], blank: [all(pos("動詞"), base("基づく", "もとづく")), te] },
+    en: /\b(based|basis|base|founded|act|acted|from)\b/i,
+    prefer: [97876, 11121894, 182350, 11027896, 219937, 186863, 125123, 179061],
+    choices: ["反して", "わたって", "代わって"],
+  },
+  {
+    slug: "no-moto-de",
+    title: "〜のもとで",
+    meaning: "under (someone's guidance, a system, conditions)",
+    formation: ["Noun + のもとで", "Noun + のもとに"],
+    explanation: [
+      "のもとで means being under someone's care or influence, or inside a system or set of conditions. 祖母のもとで育った means \"I grew up in my grandmother's care\", and この条件のもとで is \"under these conditions\".",
+      "It goes with people who teach, lead or look after others, and with words such as 指導 (guidance), 監督 (supervision), 法 (law) and 制度 (system). It can be written 下, read もと in this use, but kana avoids confusion with した.",
+    ],
+    notes: [
+      "For something physically underneath, use 下 (した): 机の下で, under the desk.",
+      "のもとに is close in meaning and more formal. It's common in fixed phrases such as 名のもとに (in the name of), and with verbs of holding or carrying out an event.",
+    ],
+    match: { before: [pos("名詞"), particle("の")], blank: [word("もと"), any(word("で"), word("に"))] },
+    en: /\b(under|by)\b/i,
+    prefer: [197050, 12511056, 82698, 174900, 222443, 207631, 176668, 214543],
+    skip: [166619, 229289, 121243, 85033, 214535],
+    choices: (answer) => (answer[answer.length - 1].s === "に" ? ["たびに", "途中に", "代わりに"] : ["せいで", "途中で", "ままで"]),
+  },
+  {
+    slug: "ni-watatte",
+    title: "〜にわたって",
+    meaning: "over, throughout, for (a long stretch)",
+    formation: ["Noun (time, distance, area, number of times) + にわたって", "Noun + にわたる + Noun"],
+    explanation: [
+      "にわたって stretches something over a whole period, area or range, and makes it sound large. 三日間にわたって会議が開かれた means \"a conference was held over three days\".",
+      "It works for time (長年, many years), space (広い地域, a wide area), repetition (数回, several times) and scope (全科目, every subject). Before a noun it becomes にわたる: 十年にわたる研究, ten years of research. The verb can also be written 渡る.",
+    ],
+    notes: [
+      "The plain way to give a length of time is just the time word: 三日間休んだ, I took three days off. にわたって is formal and stresses the extent, so it sounds odd with short, ordinary stretches.",
+      "を通じて and を通して treat a period as one unbroken whole. にわたって stresses how far something reaches.",
+    ],
+    match: [{ blank: [word("にわたって")] }, { before: [pos("名詞")], blank: [particle("に"), all(pos("動詞"), base("渡る")), te] }],
+    en: /\b(for|over|throughout|years?|miles?|wide|next)\b/i,
+    require: (toks) => !/アメリカに渡|歳にわた|わたって(い|お)/.test(textOf(toks)),
+    prefer: [2107027, 173629, 1037853, 228366, 123513, 1882973, 866738, 218954],
+    skip: [162956, 79638, 170188, 935414],
+    choices: ["に基づいて", "に反して", "に応じて"],
+  },
+];

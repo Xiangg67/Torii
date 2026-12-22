@@ -14,8 +14,11 @@ export interface GrammarSource extends PointSource {
 /** The て or で of a verb's て-form. */
 export const te: Pred = (t) => t.pos === "助詞" && t.d1 === "接続助詞" && (t.s === "て" || t.s === "で");
 
-/** The た or だ of a verb's た-form. */
-export const ta: Pred = (t) => t.pos === "助動詞" && t.base === "た" && (t.s === "た" || t.s === "だ");
+/**
+ * The た of a verb's た-form. Not the だ of 飲んだ: kuromoji gives it the same
+ * tags as the copula だ, so match it as aux("だ", "だ") right after a verb.
+ */
+export const ta: Pred = (t) => t.pos === "助動詞" && t.base === "た" && t.s === "た";
 
 /** A verb or auxiliary in its dictionary form (行く, 食べられる). */
 export const dictionaryForm: Pred = (t) => (t.pos === "動詞" || t.pos === "助動詞") && t.form === "基本形";
