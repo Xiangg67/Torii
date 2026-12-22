@@ -1,4 +1,4 @@
-import { all, any, base, noun, not, particle, pos, verb, word, type Pred, type Tok } from "../../../scripts/content/grammarEngine";
+import { all, any, aux, base, noun, not, particle, pos, verb, word, type Pred, type Tok } from "../../../scripts/content/grammarEngine";
 import { te, textOf, type GrammarSource } from "../source";
 
 /** Compound particles kuromoji keeps as one word (について, に対して …). */
@@ -56,7 +56,7 @@ export const points: GrammarSource[] = [
     slug: "ni-taishite",
     title: "〜に対して",
     meaning: "towards, to, against; in contrast to",
-    formation: ["Noun + に対して + verb / adjective", "Noun + に対する + noun", "Plain clause + のに対して, contrasting clause"],
+    formation: ["Noun + に対して + verb / adjective", "Noun + に対する + noun", "Plain clause (noun / な-adjective + な) + のに対して, contrasting clause"],
     explanation: [
       "に対して marks the target that an attitude, feeling or action is directed at: 客に対して失礼だ, it is rude to the customer. It goes with words like kind, strict, angry, responsible, oppose and reply.",
       "It also sets two things side by side as opposites. 兄は背が高いのに対して、弟は低い means \"the older brother is tall, whereas the younger one is short\". それに対して does the same at the start of a new clause.",
@@ -68,7 +68,8 @@ export const points: GrammarSource[] = [
     match: { before: [nounLike], blank: [compound("に対して", "に対し")] },
     en: /\b(to|towards?|against|with|at|for|whereas)\b/i,
     choices: ["として", "を通して", "において"],
-    prefer: [8002422, 10104846, 114441, 226134, 105809, 153070, 9032154, 87970],
+    prefer: [8002422, 10104846, 114441, 226134, 105809, 144835, 9032154, 87970],
+    skip: [153070],
   },
   {
     slug: "ni-yotte",
@@ -132,8 +133,8 @@ export const points: GrammarSource[] = [
     notes: ["With について, the noun form needs の (についての本). に関する already describes the noun, so nothing is added: に関する本."],
     match: { before: [nounLike], blank: [compound("に関する", "に関して")], after: [not(any(word("限り"), base("言う")))] },
     en: /\b(about|on|regarding|concerning|regards?|to do with)\b/i,
-    choices: (answer) => (textOf(answer) === "に関する" ? ["による", "における", "としての"] : ["にとって", "によって", "に比べて"]),
-    prefer: [192257, 187292, 12068427, 10276557, 154830, 219423, 11149251, 222148],
+    choices: (answer) => (textOf(answer) === "に関する" ? ["による", "にとっての", "としての"] : ["にとって", "によって", "に比べて"]),
+    prefer: [192257, 187292, 12068427, 10276557, 154830, 219423, 11149251, 11557745],
   },
   {
     slug: "ni-kurabete",
@@ -148,7 +149,7 @@ export const points: GrammarSource[] = [
     match: { before: [nounLike], blank: [ni, all(verb, word("比べ", "くらべ")), te] },
     en: /\b(compar\w+|than|since|against|this year)\b/i,
     choices: ["について", "にとって", "によって"],
-    prefer: [665085, 235813, 174625, 122821, 169801, 126955, 92836, 1615589],
+    prefer: [665085, 235813, 174625, 122821, 169801, 126955, 184432, 1615589],
   },
   {
     slug: "ni-oite",
@@ -162,7 +163,7 @@ export const points: GrammarSource[] = [
     notes: ["It belongs to writing and speeches. For everyday actions keep to で: 家で食べる, to eat at home, never 家において食べる."],
     match: { before: [nounLike], blank: [compound("において", "における")], after: [not(any(base("ある", "いく", "おく", "くる", "くださる", "下さる"), particle("は"), particle("も")))] },
     en: /\b(in|at|on)\b/i,
-    choices: (answer) => (textOf(answer) === "における" ? ["による", "としての", "に関する"] : ["によって", "に比べて", "について"]),
+    choices: (answer) => (textOf(answer) === "における" ? ["による", "としての", "に関する"] : ["によって", "に比べて", "にしたがって"]),
     prefer: [3324125, 10329989, 11992138, 4022623, 144030, 8573848, 2365521, 112788],
   },
   {
@@ -203,7 +204,7 @@ export const points: GrammarSource[] = [
     match: { before: [any(verb, nounLike)], blank: [compound("につれて", "につれ")] },
     en: /\b(as|with|the \w+er)\b/i,
     choices: ["代わりに", "に対して", "にとって"],
-    prefer: [122947, 12378708, 150703, 144445, 184006, 79769, 225478, 121479],
+    prefer: [122947, 12378708, 150703, 144445, 184006, 79769, 225478, 148313],
     readings: { 79769: { 夜: "よ" } },
   },
   {
@@ -237,9 +238,10 @@ export const points: GrammarSource[] = [
       { before: [nounLike], blank: [wo, word("中心"), ni] },
       { before: [nounLike], blank: [wo, word("中心"), compound("として")] },
       { before: [nounLike], blank: [wo, word("中心"), to, all(verb, word("し")), te] },
+      { before: [nounLike], blank: [wo, word("中心"), to, all(verb, word("し")), aux("た", "た")], after: [pos("名詞")] },
     ],
-    choices: ["に加えて", "に比べて", "に代わって"],
-    prefer: [5287, 143400, 212124, 126949, 206893],
+    choices: (answer) => (textOf(answer).endsWith("た") ? ["に代わる", "に反する", "による"] : ["に加えて", "に比べて", "に代わって"]),
+    prefer: [5287, 143400, 74359, 126949, 206893, 212124],
   },
   {
     slug: "kawari-ni",
@@ -248,13 +250,13 @@ export const points: GrammarSource[] = [
     formation: ["Noun + の代わりに", "Plain verb + 代わりに"],
     explanation: [
       "代わりに says that one thing takes the place of another: コーヒーの代わりにお茶を飲む, to drink tea instead of coffee. With a verb, it means doing one thing rather than another: 出かける代わりに家で休む, to rest at home instead of going out.",
-      "After a verb it can also describe a trade, where one thing is given to balance another: 手伝う代わりに昼ご飯をおごってもらう, to get lunch in exchange for helping.",
+      "After a verb it can also describe a trade, where one thing is given to balance another: 手伝う代わりに昼ご飯をおごってもらう, to be treated to lunch in exchange for helping.",
     ],
     notes: ["It is also written かわりに. On its own at the start of a clause, 代わりに means \"instead\"."],
     match: { before: [any(particle("の"), plainEnd)], blank: [word("代わり", "かわり", "替わり"), ni] },
     en: /\b(instead|in place of|in exchange|in return)\b/i,
-    choices: ["ために", "とおりに", "おかげで"],
-    prefer: [3386454, 1052660, 10171403, 83289, 1170914, 11025681, 1097643, 152898],
+    choices: ["とおりに", "たびに", "ついでに"],
+    prefer: [3386454, 1052660, 148497, 83289, 1170914, 11025681, 1097643, 152898],
   },
   {
     slug: "to-tomo-ni",
@@ -276,7 +278,7 @@ export const points: GrammarSource[] = [
     ],
     en: /\b(with|at|as)\b/i,
     choices: ["に対して", "に比べて", "にとって"],
-    prefer: [86442, 10172695, 10138004, 101377, 147614, 10920744, 12003534, 124360],
+    prefer: [86442, 10172695, 10138004, 101377, 10832515, 10920744, 12003534, 124360],
     skip: [84027, 182963, 1185720, 2552633, 76159],
   },
   {
@@ -350,9 +352,12 @@ export const points: GrammarSource[] = [
       "Directly before a noun, use をはじめとする: 東京をはじめとする大都市, big cities such as Tokyo.",
     ],
     notes: ["It is a fairly formal pattern, common in news, speeches and introductions. It isn't the verb はじめる (to begin), as in 仕事をはじめる."],
-    match: { before: [any(nounLike, pos("記号", "括弧閉"))], blank: [wo, all(pos("名詞"), word("はじめ", "始め", "初め"))], after: [not(any(particle("から"), particle("に")))] },
+    match: [
+      { before: [any(nounLike, pos("記号", "括弧閉"))], blank: [wo, all(pos("名詞"), word("はじめ", "始め", "初め"))], after: [not(any(particle("から"), particle("に"), to))] },
+      { before: [any(nounLike, pos("記号", "括弧閉"))], blank: [wo, all(pos("名詞"), word("はじめ", "始め", "初め")), to, all(verb, word("する"))] },
+    ],
     en: /\b(including|starting with|such as)\b/i,
-    choices: ["に対し", "に比べ", "につき"],
+    choices: (answer) => (textOf(answer).endsWith("する") ? ["に対する", "に代わる", "による"] : ["に対し", "に比べ", "につき"]),
     prefer: [393887, 400081],
   },
   {
@@ -387,7 +392,7 @@ export const points: GrammarSource[] = [
     match: { before: [any(particle("の"), plainEnd)], blank: [word("おかげ", "お陰"), any(particle("で"), all(pos("助動詞"), word("で")))] },
     en: /\b(thanks to|because of)\b/i,
     choices: ["かわりに", "くせに", "ように"],
-    prefer: [178562, 11926660, 467306, 10764041, 125896, 173438, 118393, 117026],
+    prefer: [178562, 11926660, 467306, 10764041, 178956, 173438, 11032323, 117026],
     skip: [94738, 173114, 173123, 178563],
   },
 ];
