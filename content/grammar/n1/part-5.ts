@@ -61,8 +61,8 @@ export const points: GrammarSource[] = [
       { before: [word("こと")], blank: [particle("と"), word("いっ", "言っ"), word("たら")], after: [word("。", "！", "・", "…", "ない")] },
     ],
     choices: (answer) => (answer[0].s === "と" ? ["とはいえ", "としても", "にしては"] : ["いとは限らない", "いわけがない", "いほどではない"]),
-    prefer: [10660138, 11438136, 229579, 11285951, 217659, 115816],
-    skip: [3467044],
+    prefer: [10660138, 11438136, 229579, 11285951, 217659, 3467044, 115816],
+    readings: { 3467044: { 悪: "わる" } },
   },
   {
     slug: "te-made",
@@ -77,8 +77,7 @@ export const points: GrammarSource[] = [
     notes: ["Extra も (〜てまでも) only adds emphasis. Compare 〜てでも, which shows resolve to do something by any means: 借金してでも行きたい."],
     match: { before: [any(verb, aux("れる"), aux("せる"))], blank: [te, particle("まで")] },
     choices: ["{te}こそ", "{te}ばかり", "{te}はじめて"],
-    prefer: [149899, 144696, 75891, 153003, 175451, 108536, 105214, 88954],
-    skip: [123838],
+    prefer: [149899, 123838, 75891, 153003, 175451, 108536, 105214, 88954],
   },
   {
     slug: "to-wa-surprise",
@@ -127,7 +126,7 @@ export const points: GrammarSource[] = [
     formation: ["Verb dictionary form + きらいがある", "Verb ない-form + きらいがある", "Noun + の + きらいがある"],
     explanation: [
       "Points out an undesirable tendency in a person, group or way of thinking. 彼は物事を悪く考えるきらいがある: he tends to look on the dark side.",
-      "It's a detached criticism in a formal or written style, so it is mostly said of other people and general trends. It's about a built-in inclination, not a temporary state: for \"I've been catching colds a lot lately\", use 〜がち or 〜気味 instead.",
+      "It's a detached criticism in a formal or written style, so it is mostly said of other people and general trends. It's about a built-in inclination, not a temporary state: for \"I've been catching colds a lot lately\", use 〜がち instead.",
     ],
     notes: ["It never describes a good tendency. The kanji is 嫌い, but the sense here is a tendency, not dislike, and it is usually written in kana."],
     match: { before: [any(verb, naiAux, particle("の"))], blank: [word("きらい", "嫌い"), particle("が"), word("ある")] },
@@ -197,9 +196,14 @@ export const points: GrammarSource[] = [
       "まみれ is for a dirty substance stuck to a surface and だらけ usually sounds negative. ずくめ is neutral or positive just as often.",
       "You may also see it spelled づくめ or 尽くめ.",
     ],
-    match: { before: [noun], blank: [word("ずくめ", "づくめ", "尽くめ")] },
-    choices: ["がてら", "次第", "っぱなし"],
-    prefer: [8950243, 90074, 231015, 107240],
+    match: [
+      { before: [noun], blank: [word("ずくめ", "づくめ", "尽くめ")] },
+      // 尽くめだった is split 尽く + めだっ + た.
+      { blank: [word("尽く"), word("めだっ"), aux("た", "た")] },
+    ],
+    choices: (answer) => ["がてら", "次第", "っぱなし"].map((s) => (textOf(answer).endsWith("だった") ? `${s}だった` : s)),
+    prefer: [8950243, 11147921, 90074, 231015, 107240],
+    readings: { 11147921: { 尽く: "ずく" } },
   },
   {
     slug: "meku",
@@ -217,9 +221,11 @@ export const points: GrammarSource[] = [
     match: [
       { before: [noun], blank: [all(verb, word("めい")), any(te, aux("た", "た"))] },
       { blank: [word("秋めい", "春めい", "夏めい", "冬めい", "謎めい"), any(te, aux("た", "た"))] },
+      // なぞめいた in kana is split な + ぞめい + た.
+      { blank: [word("な"), word("ぞめい"), aux("た", "た")] },
     ],
     choices: (answer) => ["がっ", "ぶっ", "び"].map((s) => textOf(answer).replace("めい", s)),
-    prefer: [194414, 112478, 118959, 208941, 203905],
+    prefer: [194414, 112478, 118959, 208941, 230945, 203905, 117524],
   },
   {
     slug: "ppanashi",
@@ -231,7 +237,7 @@ export const points: GrammarSource[] = [
       "The second is one state or action carrying on without a break: 一日中立ちっぱなしだった, I was on my feet all day.",
     ],
     notes: [
-      "〜たまま simply reports an unchanged state. 〜てある says something was done on purpose. っぱなし suggests it should have been dealt with.",
+      "〜たまま simply reports an unchanged state. 〜てある says something was done on purpose. っぱなし in its first use suggests it should have been dealt with.",
       "It comes from 放す (to let go), so you'll also see 〜っ放し, as in 開けっ放し.",
     ],
     match: { blank: [word("っぱなし")] },
@@ -242,7 +248,7 @@ export const points: GrammarSource[] = [
     slug: "nari-ni",
     title: "〜なりに / 〜なりの",
     meaning: "in one's own way; as far as … can",
-    formation: ["Noun + なりに + verb / adjective", "Noun + なりの + Noun"],
+    formation: ["Noun + なりに + verb / adjective", "Noun + なりの + Noun", "Verb / い-adjective (plain form) + なりに / なりの (less common)"],
     explanation: [
       "Measures something by the person's own standards or abilities. 子供なりに考えた means the child thought it through as well as a child can. なりに modifies a verb or adjective, なりの a noun: 私なりの答え, my own answer.",
       "It accepts that there are limits and still gives credit for what is done within them. Said about yourself, 私なりに頑張りました sounds modest: \"I did my best, for what it's worth\".",
@@ -269,12 +275,15 @@ export const points: GrammarSource[] = [
       "It is unrelated to 〜つつ (while, although).",
     ],
     match: [
-      { before: [stem, word("つ")], blank: [verb, word("つ")] },
-      { before: [stem, word("つ")], blank: [verb, verb, word("つ")] },
+      { blank: [stem, word("つ"), verb, word("つ")] },
+      { blank: [stem, word("つ"), verb, verb, word("つ")] },
     ],
-    choices: (answer) => ["ながら", "がち", "っぱなし"].map((s) => textOf(answer.slice(0, -1)) + s),
-    prefer: [143470, 9710934, 12070388, 100292, 78087, 76322],
-    skip: [141104],
+    choices: (answer) => {
+      if (answer[0].s === "行き") return ["行こうがもどろうが", "行くかもどるか", "行かずもどらず"];
+      if (answer[0].s === "見え") return ["見えようが隠れようが", "見えるか隠れるか", "見えず隠れず"];
+      return ["持とうが持たれようが", "持つか持たれるか", "持たず持たれず"];
+    },
+    prefer: [9710934, 143470, 100292, 141104, 12070388, 78087, 76322],
   },
   {
     slug: "tomo-naku",
