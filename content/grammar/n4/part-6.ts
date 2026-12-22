@@ -10,8 +10,10 @@ const hasNegative = (toks: Tok[]) => toks.some((t) => ["ない", "ん", "ぬ"].i
 const knowing = base("知る", "分かる", "わかる", "教える", "覚える", "決める", "聞く", "忘れる", "尋ねる", "思い出す", "ご存知");
 /** A counter, or a number that carries its own counter (四つ). */
 const amount: Pred = (t) => (t.pos === "名詞" && t.d1 === "接尾" && /^(時間|年|日|人|円|回|冊|杯|本|匹|枚|キロ|ドル|台|歳|年間|週間|か月|ヶ月)$/.test(t.s)) || /^[二三四五六七八九]つ$/.test(t.s);
-/** 間 read あいだ: the dictionary sometimes takes it for 間 (ま). */
-const aidaNoun: Pred = (t) => t.s === "あいだ" || (t.s === "間" && t.reading === "あいだ");
+/** 間 as a word of its own. The dictionary reads it ま, so each kanji sentence corrects that in `readings`. */
+const aidaNoun: Pred = all(word("間", "あいだ"), pos("名詞"));
+/** What 間 (while) follows: の, 着る, いる, いない. Not the いう of あっという間. */
+const beforeAida: Pred = any(particle("の"), all(dictionaryForm, not(base("いう", "言う"))), aux("ない", "ない"));
 /** お待ち, お話し: お and a verb's stem as one word. */
 const politeStem: Pred = (t) => /^お.+[いきしちみりけえせめれ]$/.test(t.s) && t.pos === "名詞";
 const o = word("お");
@@ -39,13 +41,15 @@ export const points: GrammarSource[] = [
     match: [
       { blank: [all(verb, base("する"), word("さ")), base("せる"), te, kudasai] },
       { before: [verb], blank: [all(verb, base("させる")), te, kudasai] },
+      { before: [all(verb, not(base("する")))], blank: [all(verb, base("せる")), te, kudasai] },
     ],
     en: /\b(let|allow) me\b/i,
     choices: (answer) => {
       const end = answer[answer.length - 1].s;
+      if (answer[0].base === "せる") return [`ないで${end}`, `せないで${end}`, `れて${end}`];
       return answer[0].base === "する" ? [`して${end}`, `しないで${end}`, `させないで${end}`] : [`て${end}`, `ないで${end}`, `させないで${end}`];
     },
-    prefer: [229187, 3312291, 9251559, 1882978, 202865, 173475, 2045915, 10458329],
+    prefer: [229187, 3312291, 201626, 9251559, 1882978, 11526606, 173475, 10458329],
     skip: [10032517, 216100],
   },
   {
@@ -105,7 +109,7 @@ export const points: GrammarSource[] = [
     match: [{ blank: [ka, word("どう"), ka] }, { blank: [ka, word("どうか")] }],
     en: /\b(whether|if)\b/i,
     choices: ["ために", "ように", "ときに"],
-    prefer: [1167603, 205839, 8630391, 95517, 198486, 11352045, 8684600, 80358],
+    prefer: [1167603, 205839, 218865, 95517, 198486, 11352045, 8684600, 80358],
     skip: [10227919, 11101227],
   },
   {
@@ -129,7 +133,7 @@ export const points: GrammarSource[] = [
       if (w === "どこ") return ["どこか", "どこから", "どこでも"];
       return [`${w}が`, `${w}か`, `${w}でも`];
     },
-    prefer: [207226, 11479815, 157689, 9981739, 164785, 231270, 10990457, 8040033],
+    prefer: [207226, 11479815, 157689, 9981739, 164785, 222846, 10990457, 8040033],
   },
   {
     slug: "question-word-demo",
@@ -150,7 +154,7 @@ export const points: GrammarSource[] = [
     choices: (answer) => {
       const w = answer[0].s.replace("でも", "");
       if (w === "いつ") return ["いつ", "いつか", "いつから"];
-      if (w === "どこ") return ["どこも", "どこが", "どこから"];
+      if (w === "どこ") return ["どこかで", "どこが", "どこから"];
       return w === "何" || w === "なん" ? ["何も", "何が", "何を"] : [`${w}も`, `${w}が`, `${w}を`];
     },
     prefer: [228821, 1401125, 3881426, 228828, 233460, 10787133, 12073034, 4216122],
@@ -171,8 +175,8 @@ export const points: GrammarSource[] = [
     en: /\b(some|any)(thing|one|body|where)\b/i,
     choices: (answer) => {
       const w = answer[0].s;
-      if (w === "どこ") return ["どこも", "どこで", "どこでも"];
-      return w === "誰" || w === "だれ" ? [`${w}も`, `${w}が`, `${w}を`] : [`${w}も`, `${w}が`, `${w}でも`];
+      if (w === "どこ") return ["どこも", "どこで", "どこに"];
+      return [`${w}も`, `${w}が`, `${w}を`];
     },
     prefer: [187938, 11633325, 187170, 158161, 9276247, 214953, 3598318, 11267844],
     skip: [9868460, 10516150, 11571563],
@@ -184,7 +188,7 @@ export const points: GrammarSource[] = [
     formation: ["Noun or amount + しか + negative", "Noun + に / で / から … + しか + negative"],
     explanation: [
       "しか with a negative verb means \"only\", often with a feeling of \"and that's not much\": 百円しかありません, I've only got a hundred yen. Think of it as \"there isn't anything except\".",
-      "だけ also means \"only\", but it takes a positive verb and simply states the limit: 百円だけあります. With しか the verb must be negative, although the English meaning is positive.",
+      "だけ also means \"only\", but it simply states the limit, and the verb stays positive: 百円だけあります. With しか the verb must be negative, although the English meaning is positive.",
       "しか replaces が, を and は. Other particles stay in front of it: ここでしか買えません, you can only buy it here.",
     ],
     match: [
@@ -214,7 +218,7 @@ export const points: GrammarSource[] = [
       { before: [te], blank: [particle("ばかり", "副助詞")], after: [base("いる")] },
     ],
     en: /\b(nothing but|always|all the time|all day|only|keep|constantly|forever)\b/i,
-    choices: ["しか", "まで", "ほど"],
+    choices: ["しか", "より", "ほど"],
     prefer: [177925, 208603, 200114, 200113, 215421, 11038468, 84723, 92705],
     skip: [147362, 171723],
   },
@@ -233,7 +237,8 @@ export const points: GrammarSource[] = [
     require: (toks) => !hasNegative(toks) && !toks.some((t) => t.s === "一"),
     en: /\b(as (many|much|long) as|no less than|at least|hours|years|weeks|days|months|times|two|three|four|five|six|seven|eight|nine|ten)\b/i,
     choices: ["しか", "に", "で"],
-    prefer: [118863, 101534, 10658921, 3454057, 10986145, 10917092, 2113607, 212749],
+    prefer: [118863, 101534, 10658921, 3454057, 10986145, 10917092, 2113607, 12296733],
+    readings: { 12296733: { 二: "ふつ", 日: "か" } },
   },
   {
     slug: "zutsu",
@@ -247,9 +252,10 @@ export const points: GrammarSource[] = [
     notes: ["Without ずつ the amount is the total: みんなに二冊あげた means two books for the whole group."],
     match: { blank: [particle("ずつ", "副助詞")] },
     en: /\b(each|every|per|at a time|by (one|bit|little)|gradual\w*|apiece)\b/i,
-    choices: ["しか", "まで", "ごろ"],
-    prefer: [104121, 159767, 11548159, 4332309, 2511696, 200289, 81281, 10040775],
-    skip: [201302, 11121283, 1804094, 146618],
+    choices: ["しか", "より", "ごろ"],
+    prefer: [104121, 201302, 159767, 11548159, 1804094, 4332309, 200289, 10040775],
+    readings: { 201302: { 一: "ひと", 人: "り" }, 1804094: { 一: "ひと", 人: "り", 二: "ふた" } },
+    skip: [11121283, 146618],
   },
   {
     slug: "toka",
@@ -265,7 +271,7 @@ export const points: GrammarSource[] = [
     firstMatch: true,
     require: (toks) => !toks.some((t, i) => t.s === "とか" && ["いう", "言う", "思う"].includes(toks[i + 1]?.base)),
     choices: ["しか", "ほど", "より"],
-    prefer: [11020493, 10141111, 3577774, 3589999, 3611646, 2233552, 1619859, 10587963],
+    prefer: [11020493, 10141111, 3577774, 3589999, 75517, 2233552, 3611646, 12486150],
     skip: [12779135, 10099666, 12461919, 228281],
   },
   {
@@ -291,7 +297,7 @@ export const points: GrammarSource[] = [
     slug: "hou-ga",
     title: "〜のほうが",
     meaning: "the more … of two",
-    formation: ["Noun + の + ほうが + adjective", "Plain verb + ほうが + adjective", "B より A のほうが …"],
+    formation: ["Noun + の + ほうが + adjective", "Plain verb / い-adjective + ほうが + adjective", "な-adjective + な + ほうが + adjective", "B より A のほうが …"],
     explanation: [
       "ほう means \"side\". When you compare two things, のほうが marks the one that wins: 夏のほうが好きです, I like summer better.",
       "The other one, if you mention it, takes より (than): 冬より夏のほうが好きです, I like summer better than winter. The order can be switched: 夏のほうが冬より好きです means the same.",
@@ -326,7 +332,7 @@ export const points: GrammarSource[] = [
     require: (toks) => hasNegative(toks) && !toks.some((t) => ["それほど", "なるほど", "どれほど"].includes(t.s)),
     en: /\b(as|so) .+ as\b/i,
     choices: ["だけ", "まで", "しか"],
-    prefer: [196698, 224337, 159233, 9963847, 9963826, 220511, 212258, 9955600],
+    prefer: [196698, 224337, 159233, 10098090, 9963826, 220511, 212258, 8828978],
   },
   {
     slug: "made-ni",
@@ -349,7 +355,7 @@ export const points: GrammarSource[] = [
     slug: "aida",
     title: "〜間 / 〜間に",
     meaning: "while; during",
-    formation: ["Verb ている / いる + 間 (に)", "Noun + の + 間 (に)", "長い + 間: for a long time"],
+    formation: ["Verb ている / dictionary form / ない + 間 (に)", "Noun + の + 間 (に)", "長い + 間: for a long time"],
     explanation: [
       "間 (あいだ) is the time between a start and an end. By itself it means \"for the whole time\", so the main action or state lasts throughout: 夏休みの間、ずっと働いていました, I worked all through the summer holidays.",
       "With に it means \"at some point during that time\", so the main action happens within it and is over: 寝ている間に雨が降りました, it rained while I was asleep.",
@@ -357,11 +363,24 @@ export const points: GrammarSource[] = [
     ],
     notes: ["ながら is for one person doing two things at once: 音楽を聞きながら勉強する, study while listening to music."],
     match: [
-      { before: [any(particle("の"), dictionaryForm)], blank: [aidaNoun, particle("に")] },
-      { before: [any(particle("の"), dictionaryForm, word("長い"))], blank: [aidaNoun], after: [not(particle("に"))] },
+      { before: [beforeAida], blank: [aidaNoun, particle("に")] },
+      { before: [any(beforeAida, word("長い"))], blank: [aidaNoun], after: [not(particle("に"))] },
     ],
     choices: (answer) => (answer.length > 1 ? ["前に", "後に", "までに"] : ["前", "後", "まで"]),
-    prefer: [236897, 202356, 102061, 230145, 120831],
+    en: /\b(while|during)\b/i,
+    prefer: [81609, 167362, 167545, 9165152, 8720976, 9953046, 155029, 224950, 192602, 10044923],
+    readings: {
+      81609: { 間: "あいだ" },
+      167362: { 間: "あいだ" },
+      167545: { 間: "あいだ" },
+      9165152: { 間: "あいだ" },
+      8720976: { 間: "あいだ" },
+      9953046: { 間: "あいだ" },
+      155029: { 間: "あいだ" },
+      224950: { 間: "あいだ" },
+      192602: { 間: "あいだ" },
+      10044923: { 間: "あいだ" },
+    },
     skip: [224100, 228766],
   },
   {
@@ -382,10 +401,10 @@ export const points: GrammarSource[] = [
     ],
     choices: (answer) => {
       const end = textOf(answer).slice(1);
-      const naru: Record<string, string> = { する: "なる", した: "なった", します: "なります", しました: "なりました" };
-      return [`を${end}`, `に${end}`, `に${naru[end] ?? "なる"}`];
+      return [`を${end}`, `に${end}`, `と${end}`];
     },
     prefer: [222742, 2478353, 10561172, 3554821, 163676, 11955715, 12296469, 2740725],
+    readings: { 2478353: { 開く: "あく" } },
   },
   {
     slug: "o-ni-naru",
@@ -405,10 +424,11 @@ export const points: GrammarSource[] = [
       { before: [o, bareStem], blank: [particle("に"), all(verb, base("なる"))] },
     ],
     require: (toks) => !toks.some((t) => /世話|金持ち|つり|好き/.test(t.s)),
-    // お待ちします is humble, so it can't describe the listener's action.
+    // お待ちいたします is humble, so it can't describe the listener's action. (Plain し would fit お出かけ and お話し.)
     choices: (answer) => {
-      const f = answer[1].form === "基本形" ? "する" : answer[1].s === "なら" ? "さ" : "し";
-      return [f, `に${f}`, `を${f}`];
+      const naru = answer[1].s;
+      const [humble, suru] = answer[1].form === "基本形" ? ["いたす", "する"] : naru === "なら" ? ["いたさ", "し"] : ["いたし", "し"];
+      return [humble, `に${suru}`, `が${naru}`];
     },
     prefer: [84242, 187628, 227340, 218861, 229032, 227137, 3357887, 1167623],
     skip: [3576119],
@@ -433,8 +453,8 @@ export const points: GrammarSource[] = [
     ],
     choices: (answer, sentence) => {
       const next = sentence[sentence.indexOf(answer[0]) + 1];
-      return next && (te(next) || ta(next)) ? ["になっ", "なっ", "でき"] : ["になり", "なり", "でき"];
+      return next && (te(next) || ta(next)) ? ["になっ", "なっ", "くださっ"] : ["になり", "なり", "くださり"];
     },
-    prefer: [223321, 186996, 148952, 10905958, 192709, 226562, 1076193, 219525],
+    prefer: [223321, 186996, 148952, 179914, 192709, 226562, 1076193, 224962],
   },
 ];
