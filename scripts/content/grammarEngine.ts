@@ -164,10 +164,17 @@ export interface PointSource {
   require?: (toks: Tok[]) => boolean;
   /** The pattern may fit more than once (〜たり〜たり); blank the first. */
   firstMatch?: boolean;
-  /** Wrong options. "{te}" becomes て or で to agree with the answer. */
-  choices: string[] | ((answer: Tok[]) => string[]);
+  /** Wrong options (the first three that differ from the answer). "{te}" becomes て or で to agree with the answer. */
+  choices: string[] | ((answer: Tok[], sentence: Tok[]) => string[]);
   /** The English translation must match, e.g. /\b(too|also)\b/i for も. */
   en?: RegExp;
+  /**
+   * Tatoeba sentence IDs chosen by hand, best first. The pattern must still
+   * find the blank, but `en` and `require` don't apply. Others fill any gap.
+   */
+  prefer?: number[];
+  /** Tatoeba sentence IDs never to use: a lookalike, a poor translation or wrong furigana. */
+  skip?: number[];
 }
 
 export function exampleFrom(c: Candidate, start: number, length: number, choices: string[]): ExampleSentence {
@@ -187,10 +194,10 @@ export function exampleFrom(c: Candidate, start: number, length: number, choices
   };
 }
 
-export function choicesFor(point: PointSource, answer: Tok[]): string[] {
+export function choicesFor(point: PointSource, answer: Tok[], sentence: Tok[] = answer): string[] {
   const answerText = answer.map((t) => t.s).join("");
   const te = answerText.startsWith("で") ? "で" : "て";
-  const raw = typeof point.choices === "function" ? point.choices(answer) : point.choices;
+  const raw = typeof point.choices === "function" ? point.choices(answer, sentence) : point.choices;
   return [...new Set(raw.map((c) => c.replaceAll("{te}", te)))].filter((c) => c !== answerText).slice(0, 3);
 }
 
@@ -198,27 +205,49 @@ export function choicesFor(point: PointSource, answer: Tok[]): string[] {
 const unsuitable =
   /\b(sex\w*|masturbat\w*|porn\w*|naked|nude|penis|vagina|breasts?|orgasm\w*|condoms?|fuck\w*|shit\w*|bitch\w*|bastard|kill(s|ed|ing)?|murder\w*|suicide|rape\w*|drugs?|cocaine|nazis?|gay|lesbian|whores?|slut)\b/i;
 
+/** How many different kanji in a sentence aren't in a set. */
+export const unknownKanji = (text: string, known: ReadonlySet<string>) =>
+  new Set([...text].filter((ch) => isKanji(ch) && !known.has(ch))).size;
+
+export interface PickOptions {
+  count?: number;
+  /** How many kanji outside `knownKanji` a sentence may have. Each one counts against it. */
+  harderKanji?: number;
+  /** The sentence length that suits the JLPT Level best, in characters. */
+  idealLength?: number;
+  /** A longer English translation counts against a sentence. */
+  longEnglish?: number;
+}
+
 /**
  * The best sentences for a Grammar Point: the pattern fits exactly once, every
- * kanji is one the Learner is likely to know, native speakers first, then short.
+ * kanji (bar `harderKanji`) is one the Learner is likely to know. Hand-picked sentences come first,
+ * then native speakers', then those nearest the ideal length.
  */
 export function pickExamples(
   point: PointSource,
   candidates: Candidate[],
   knownKanji: ReadonlySet<string>,
-  count = 6,
+  { count = 6, harderKanji = 0, idealLength = 14, longEnglish = 70 }: PickOptions = {},
 ): ExampleSentence[] {
   const scored: { c: Candidate; start: number; length: number; score: number }[] = [];
+  const matches = Array.isArray(point.match) ? point.match : [point.match];
   for (const c of candidates) {
-    if (point.en && !point.en.test(c.en.text)) continue;
+    if (point.skip?.includes(c.id)) continue;
+    const chosen = point.prefer?.indexOf(c.id) ?? -1;
+    if (chosen < 0 && point.en && !point.en.test(c.en.text)) continue;
     if (unsuitable.test(c.en.text)) continue;
-    if ([...c.text].some((ch) => isKanji(ch) && !knownKanji.has(ch))) continue;
-    if (point.require && !point.require(c.toks)) continue;
-    const hits = (Array.isArray(point.match) ? point.match : [point.match]).flatMap((m) => findMatches(c.toks, m));
+    const harder = unknownKanji(c.text, knownKanji);
+    if (harder > harderKanji) continue;
+    if (chosen < 0 && point.require && !point.require(c.toks)) continue;
+    const hits = matches.flatMap((m) => findMatches(c.toks, m));
     if (hits.length === 0 || (hits.length > 1 && !point.firstMatch)) continue;
     hits.sort((a, b) => a.start - b.start);
     const len = [...c.text].length;
-    const score = (c.native ? 0 : 10) + Math.abs(len - 14) * 0.5 + (c.en.text.length > 70 ? 5 : 0);
+    const score =
+      chosen >= 0
+        ? chosen - 1000
+        : (c.native ? 0 : 10) + Math.abs(len - idealLength) * 0.5 + (c.en.text.length > longEnglish ? 5 : 0) + harder * 4;
     scored.push({ c, ...hits[0], score });
   }
   scored.sort((a, b) => a.score - b.score || a.c.id - b.c.id);
@@ -227,7 +256,7 @@ export function pickExamples(
   for (const { c, start, length } of scored) {
     if (seen.has(c.text)) continue;
     seen.add(c.text);
-    out.push(exampleFrom(c, start, length, choicesFor(point, c.toks.slice(start, start + length))));
+    out.push(exampleFrom(c, start, length, choicesFor(point, c.toks.slice(start, start + length), c.toks)));
     if (out.length >= count) break;
   }
   return out;

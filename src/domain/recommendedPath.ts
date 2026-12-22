@@ -34,7 +34,7 @@ export const recommendedPath: PathStep[] = [
   },
   {
     section: "grammar",
-    levels: "N5",
+    levels: "N5 → N1",
     bestAfter: "Kana and some Vocab",
     summary: "Grammar Points explained, then practised in real Example Sentences.",
   },

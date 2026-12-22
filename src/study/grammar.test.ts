@@ -60,10 +60,11 @@ describe("Grammar Cards", () => {
     expect(new Set(options).size).toBe(4);
   });
 
-  it("shows a different Example Sentence on each Review", () => {
+  it("never shows the same Example Sentence twice running", () => {
     const point = { examples: [example("は", "は"), example("が", "が"), example("も", "も")] } as GrammarPoint;
-    const shown = [0, 1, 2].map((reps) => answerText(pickExample(point, state({ reps }), () => 0)));
-    expect(shown).toEqual(["は", "が", "も"]);
+    const shown = [0, 1, 2, 3].map((reps) => answerText(pickExample(point, state({ reps }))));
+    expect(shown).toEqual(["は", "が", "も", "は"]);
+    expect(answerText(pickExample(point, null))).toBe("は");
   });
 
   it("puts Grammar Points in Lessons of 3, one Card each", () => {

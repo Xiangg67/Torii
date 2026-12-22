@@ -21,7 +21,6 @@ function getJson<T>(url: string): Promise<T> {
 export const fetchCardIndex = () => getJson<CardIndex>("/content/card-index.json");
 export const fetchVocab = (level: JlptLevel) => getJson<VocabWord[]>(`/content/vocab/${level.toLowerCase()}.json`);
 export const fetchKanji = (level: JlptLevel) => getJson<KanjiEntry[]>(`/content/kanji/${level.toLowerCase()}.json`);
-/** Only levels with Grammar Points have a file (N5 for now). */
 export const fetchGrammar = (level: JlptLevel) => getJson<GrammarPoint[]>(`/content/grammar/${level.toLowerCase()}.json`);
 
 /** The word, kanji or Grammar Point behind each Card, fetching only the JLPT Levels needed. */
