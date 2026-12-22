@@ -297,8 +297,8 @@ export const points: GrammarSource[] = [
     notes: ["It is one kana away from ところで (by the way). が signals a contrast, just as it does between two clauses."],
     match: { blank: [conjunction("ところが")] },
     choices: ["ところで", "つまり", "それとも"],
-    prefer: [88015, 200873, 200872],
-    skip: [179779],
+    prefer: [88015, 179779, 200873],
+    skip: [200872],
   },
   {
     slug: "tsumari",

@@ -104,9 +104,10 @@ export const points: GrammarSource[] = [
     match: { before: [any(plain, pos("名詞"))], blank: [dake, word("に")] },
     en: /\ball the more\b/i,
     choices: ["どころか", "くせに", "わりに"],
-    prefer: [186652, 125296],
+    prefer: [186652, 1641240, 125296],
+    readings: { 1641240: { 家: "いえ", 後: "あと" } },
     // 1641240 is a good sentence, but its furigana reads 長年家 as ながねんか.
-    skip: [1641240, 605148],
+    skip: [605148],
   },
   {
     slug: "dake-atte",

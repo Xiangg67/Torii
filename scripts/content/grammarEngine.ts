@@ -136,6 +136,8 @@ function contextReadings(toks: Tok[]): (string | undefined)[] {
     if (t.s === "間" && t.reading === "ま" && previous && previous.base !== "いう" && previous.s !== "ぬ" && (/^(動詞|助動詞|形容詞)$/.test(previous.pos) || /^(の|この|その|て)$/.test(previous.s))) out[i] = "あいだ";
     // 今 before an activity (今仕事中) is いま; こん belongs to 今学期.
     if (t.s === "今" && t.pos === "接頭詞" && next?.d1 === "サ変接続") out[i] = "いま";
+    // 年に二回 is ねんに.
+    if (t.s === "年" && after === "に" && isNumber(toks[i + 2])) out[i] = "ねん";
     if (t.s === "怒り" && after === "っぽい") out[i] = "おこり";
     if (t.s === "辺" && previous?.pos === "連体詞") out[i] = "へん";
     if (t.s === "方" && previous?.s === "婦人") out[i] = "がた";
