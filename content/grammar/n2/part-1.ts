@@ -27,8 +27,9 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [plain], blank: [word("以上")], after: [not(word("に", "の", "が", "を"))] },
     choices: ["おかげ", "ついで", "くせ"],
-    prefer: [988068, 228867, 214688, 176551, 147780, 218783, 173967],
-    skip: [170267, 2697593],
+    prefer: [988068, 228867, 214688, 176551, 147780, 192134, 173967],
+    // 218783: the English drops the "now that" altogether.
+    skip: [170267, 2697593, 218783],
   },
   {
     slug: "kara-ni-wa",
@@ -102,8 +103,9 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [any(plain, pos("名詞"))], blank: [dake, word("に")] },
     en: /\ball the more\b/i,
-    choices: ["ほどに", "くせに", "わりに"],
+    choices: ["どころか", "くせに", "わりに"],
     prefer: [186652, 125296],
+    // 1641240 is a good sentence, but its furigana reads 長年家 as ながねんか.
     skip: [1641240, 605148],
   },
   {
@@ -117,7 +119,7 @@ export const points: GrammarSource[] = [
     ],
     notes: ["〜だけに can also be used here, but it's wider: it can introduce bad results too."],
     match: { blank: [dake, word("あっ"), word("て")] },
-    choices: ["どころか", "だけでなく", "ばかりか"],
+    choices: ["どころか", "くせに", "わりに"],
     prefer: [141414, 216824, 110943],
   },
   {
@@ -171,7 +173,9 @@ export const points: GrammarSource[] = [
     ],
     match: { blank: [base("あげく", "挙げ句", "挙句")] },
     choices: ["ついで", "かわり", "たび"],
-    prefer: [74332, 169358, 182167, 217228, 182168],
+    prefer: [169358, 182167, 74332, 182168],
+    // 217228 ends in a bargain, which あげく doesn't suit.
+    skip: [217228],
   },
   {
     slug: "sue-ni",
@@ -189,8 +193,9 @@ export const points: GrammarSource[] = [
     match: { before: [any(ta, no)], blank: [word("末")] },
     en: /\b(after|through|led to|following)\b/i,
     choices: ["ついで", "かわり", "たび"],
-    prefer: [3046851, 125950, 192778, 151056, 125863, 190559, 215666, 125916],
-    skip: [169413, 81209, 75894],
+    prefer: [3046851, 125950, 192778, 151056, 125863, 166124, 215666, 125916],
+    // 190559: furigana reads 一週間 as いちしゅうかん.
+    skip: [190559, 169413, 81209, 75894],
   },
   {
     slug: "ue-de",
@@ -266,10 +271,11 @@ export const points: GrammarSource[] = [
       "に際して is close, but simply marks the event. にあたって suggests that you're taking it on, so it doesn't suit accidents and disasters.",
       "The verb あたる has other meanings: 火にあたって is \"warming oneself at the fire\".",
     ],
-    match: { before: [any(dictionaryForm, pos("名詞"))], blank: [word("にあたって", "に当たって")] },
-    require: (toks) => !/(日|火|風|雨|霧|髪|弾|任)(に当たって|にあたって)|にあたって(い|る|み|く)/.test(textOf(toks)),
-    choices: ["にわたって", "にとって", "に比べて"],
-    prefer: [79339, 175210, 185888],
+    match: { before: [any(dictionaryForm, pos("名詞"))], blank: [word("にあたって", "に当たって", "にあたり", "に当たり")] },
+    require: (toks) => !/に(あた|当た)り[^、]|(日|火|風|雨|霧|髪|弾|任)(に当たって|にあたって)|にあたって(い|る|み|く)/.test(textOf(toks)),
+    choices: (answer) =>
+      textOf(answer).endsWith("て") ? ["にわたって", "にとって", "に比べて"] : ["にわたり", "に反し", "に比べ"],
+    prefer: [79339, 9414607, 175210, 145246, 185888, 212565],
     skip: [193673, 75551],
   },
   {
@@ -288,8 +294,9 @@ export const points: GrammarSource[] = [
     ],
     match: { blank: [word("に際して")] },
     choices: ["にわたって", "に比べて", "に反して"],
-    prefer: [139666, 123390],
-    skip: [446084],
+    prefer: [139666, 446084],
+    // 123390 is the same sentence with an odd 注意される.
+    skip: [123390],
   },
   {
     slug: "ni-sakidatte",
@@ -326,16 +333,14 @@ export const points: GrammarSource[] = [
       "The version without かの, 座るか座らないうちに, means the same.",
       "A single 〜ないうちに is different: 暗くならないうちに is \"before it gets dark\".",
     ],
-    match: [
-      { before: [negative], blank: [word("うち"), word("に")] },
-      { before: [negative, particle("か"), no], blank: [word("うち"), word("に")] },
-    ],
+    // Only the full かのうちに: after 歩くか歩か, a Learner can't tell ないうちに from ないかのうちに.
+    match: { blank: [negative, particle("か"), no, word("うち"), word("に")] },
     require: (toks) => {
       const nai = toks.findIndex(negative);
       return toks.slice(Math.max(0, nai - 4), nai).some((t, i, all) => t.s === "か" && i > 0 && all[i - 1].form === "基本形");
     },
-    choices: ["ために", "あとに", "とおりに"],
-    prefer: [235823, 167746, 98686, 235093, 119646, 79950, 167543, 191736],
+    choices: ["ないかのように", "ないばかりに", "ないかぎりは"],
+    prefer: [186984, 167746, 101713, 4515946, 98686, 212331],
   },
   {
     slug: "ka-to-omou-to",
@@ -352,12 +357,17 @@ export const points: GrammarSource[] = [
       "Without the た-form before it, と思うと is usually just \"when I think that …\": 明日帰ると思うと寂しい, it makes me sad to think I'm going home tomorrow.",
     ],
     match: [
-      { before: [past, particle("か"), particle("と")], blank: [word("思う")], after: [particle("と")] },
-      { before: [past, particle("と")], blank: [word("思う")], after: [particle("と")] },
+      { before: [past], blank: [particle("か"), particle("と"), word("思う"), particle("と")] },
+      { before: [past], blank: [particle("か"), particle("と"), word("思っ"), word("たら")] },
+      { before: [past], blank: [particle("と"), word("思う"), particle("と")] },
+      { before: [past], blank: [particle("と"), word("思っ"), word("たら")] },
     ],
-    en: /\b(no sooner|as soon as|just when|then|now it)\b/i,
-    choices: ["言う", "する", "聞く"],
-    prefer: [190011, 235848, 84889, 143026],
+    en: /\b(no sooner|as soon as|all of a sudden|hardly|now it)\b/i,
+    choices: (answer) =>
+      answer[0].s === "か" ? ["かというと", "かのように", "からといって"] : ["といっても", "としても", "というより"],
+    prefer: [190011, 1152383, 235848, 10056980, 84889, 179491, 143026],
+    // 11014027: the English makes it the speaker's own action. 212621: "I wondered how it would be".
+    skip: [11014027, 212621],
   },
   {
     slug: "tsutsu-aru",
@@ -407,7 +417,7 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [dictionaryForm], blank: [word("一方")], after: [any(base("だ", "です"))] },
     require: (toks) => !/一方で[^すあ]/.test(textOf(toks)),
-    choices: ["はず", "つもり", "ところ"],
+    choices: ["つもり", "おかげ", "とおり"],
     prefer: [11365397, 10194656, 9458427, 11029781, 10637845, 774837, 13082233, 76047],
     skip: [11643328],
   },
