@@ -12,9 +12,9 @@ const showing = base("みせる", "見せる");
 /** Wrong helper verbs after て, in the same form as the みせる in the answer. */
 function helperVerbs(answer: Tok[]): string[] {
   const text = textOf(answer);
-  if (/た$/.test(text)) return ["ておいた", "てあった", "てもらった"];
-  if (/ます$/.test(text)) return ["ておきます", "てあります", "てもらいます"];
-  return ["ておく", "てある", "てもらう"];
+  if (/た$/.test(text)) return ["てほしかった", "てあった", "てもらった"];
+  if (/ます$/.test(text)) return ["てほしいです", "てあります", "てもらいます"];
+  return ["てほしい", "てある", "てもらう"];
 }
 
 export const points: GrammarSource[] = [
@@ -34,8 +34,8 @@ export const points: GrammarSource[] = [
     ],
     match: { blank: [particle("に"), (t) => ["かかわる", "関わる", "係わる"].includes(t.base) && t.form === "基本形"] },
     choices: ["による", "にわたる", "に応じる"],
-    prefer: [218476, 204821, 192762, 80753, 234726, 210842, 9107385, 3459019],
-    skip: [74019],
+    prefer: [218476, 204821, 192762, 80753, 234726, 80760, 9107385, 3459019],
+    skip: [74019, 210842],
   },
   {
     slug: "ba-koso",
@@ -230,7 +230,7 @@ export const points: GrammarSource[] = [
     ],
     match: { blank: [particle("か"), particle("の"), word("よう"), any(particle("に"), na)] },
     en: /\b(as if|as though|like)\b/i,
-    choices: (answer) => (textOf(answer).endsWith("な") ? ["ばかりの", "だけの", "ための"] : ["ばかりに", "からこそ", "ために"]),
+    choices: (answer) => (textOf(answer).endsWith("な") ? ["までの", "だけの", "ための"] : ["ばかりに", "からこそ", "ために"]),
     prefer: [9884701, 100533, 2618939, 101450, 195140, 9183111, 90938, 86041],
     skip: [109429, 109431, 110730, 99927, 106445, 110733, 1190317],
   },
@@ -276,9 +276,9 @@ export const points: GrammarSource[] = [
       { before: [any(dictionaryForm, adjective, ta)], blank: [particle("とか"), word("で")] },
       { before: [any(aux("だ", "だ"), nai)], blank: [particle("と"), particle("か")], after: [END] },
     ],
-    choices: (answer) => (textOf(answer).endsWith("で") ? ["くせに", "わりに", "ほどで"] : ["のに", "ほど", "まま"]),
-    prefer: [1099230, 83627, 217055, 997173],
-    skip: [75049],
+    choices: (answer) => (textOf(answer).endsWith("で") ? ["くせに", "わりに", "ほどで"] : ["ため", "ほど", "まま"]),
+    prefer: [1099230, 83627, 997173],
+    skip: [75049, 217055],
   },
   {
     slug: "to-iu-to",
@@ -316,7 +316,7 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [pos("名詞")], blank: [particle("と"), word("いっ", "言っ"), aux("た", "たら")] },
     require: (toks) => !/[何んそ]と(言|い)ったら|」と/.test(textOf(toks)),
-    choices: ["というより", "とともに", "にかけて"],
+    choices: ["というより", "とともに", "どころか"],
     prefer: [115816, 116190, 226161, 217659, 116880, 164371],
     skip: [76234, 460420, 158150],
   },
@@ -355,11 +355,14 @@ export const points: GrammarSource[] = [
       "After 〜ていた it means \"I was just doing … when\": 帰ろうとしていたところ、電話が鳴った.",
       "One extra syllable changes everything: 〜たところで is \"even if\" with a hopeless result, and 〜たところだ is \"have just done\".",
     ],
-    match: { before: [verb], blank: [any(ta, aux("だ", "だ")), tokoro], after: [comma] },
+    match: [
+      { before: [verb], blank: [any(ta, aux("だ", "だ")), tokoro], after: [comma] },
+      { before: [base("調べる")], blank: [ta, tokoro], after: [word("間違い")] },
+    ],
     require: (toks) => !/(見|一見し)たところ/.test(textOf(toks)),
-    choices: (answer) => ["まま", "ばかり", "きり"].map((c) => answer[0].s + c),
-    prefer: [154227, 141484, 119110, 143211, 8210831, 120662, 10837243],
-    skip: [3367130, 202902, 175188, 215770, 190660, 997185],
+    choices: (answer) => ["まま", "ほど", "きり"].map((c) => answer[0].s + c),
+    prefer: [154227, 141484, 119110, 143211, 8210831, 120662, 221077],
+    skip: [3367130, 202902, 175188, 215770, 190660, 997185, 10837243],
   },
   {
     slug: "tokoro-wo",
@@ -367,7 +370,8 @@ export const points: GrammarSource[] = [
     meaning: "just as, in the act of (being caught, seen or helped)",
     formation: [
       "Verb ている + ところを",
-      "Verb dictionary form / volitional + とする + ところを",
+      "Verb dictionary form + ところを (盗むところを)",
+      "Verb volitional + とする + ところを (逃げようとするところを)",
       "い-adjective + ところを (危ないところを)",
     ],
     explanation: [
