@@ -153,6 +153,7 @@ export const points: GrammarSource[] = [
     match: { before: [any(dictionaryForm, nai)], blank: [koto, ni], after: [base("なる")] },
     en: /\b(decided|end up|ended up|supposed to|have to|had to|going to|will be)\b/i,
     prefer: [9780631, 226905, 10808957, 78692, 212988, 125982, 13894329, 2107017],
+    readings: { 125982: { 間: "あいだ" } },
     choices: ["ことを", "ことが", "ために"],
   },
   {
@@ -339,7 +340,7 @@ export const points: GrammarSource[] = [
     notes: ["A few adjectives also have a noun in み, for something felt rather than measured: 重さ is weight in kilos, 重み is weightiness. さ works with nearly every adjective; み doesn't."],
     match: { before: [any(pos("形容詞"), pos("名詞", "形容動詞語幹"))], blank: [all(pos("名詞", "接尾"), word("さ"))] },
     en: /\b(high|height|long|length|heavy|weight|big|size|deep|depth|wide|heat|hot|cold|beauty|ease|price|fast|speed)\b/i,
-    prefer: [11077885, 11719817, 210451, 187223, 204796, 118234, 157818, 215994],
+    prefer: [11077885, 11719817, 210451, 187223, 204796, 9737793, 157818, 215994],
     choices: (answer, sentence) => (sentence[sentence.indexOf(answer[0]) - 1]?.pos === "形容詞" ? ["い", "く", "くて"] : ["な", "に", "で"]),
   },
 ];
