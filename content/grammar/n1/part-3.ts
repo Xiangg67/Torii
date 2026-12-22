@@ -1,7 +1,8 @@
 import { all, any, aux, base, not, noun, particle, pos, verb, word, type Pred, type Tok } from "../../../scripts/content/grammarEngine";
-import { dictionaryForm, ta, type GrammarSource } from "../source";
+import { dictionaryForm, ta, textOf, type GrammarSource } from "../source";
 
 const nai = aux("ない", "ない");
+const taeru = base("堪える", "耐える", "たえる");
 const ni = particle("に", "格助詞");
 const wa = particle("は", "係助詞");
 const dictOrNoun: Pred = any(dictionaryForm, all(noun, (t) => t.d1 === "サ変接続"));
@@ -43,14 +44,26 @@ export const points: GrammarSource[] = [
       "In formal speeches, 〜に堪えない after a word for a feeling means you can't hold it back: 感謝に堪えません, I can't thank you enough.",
     ],
     match: [
-      { before: [ni], blank: [base("耐える", "たえる"), nai] },
-      { before: [ni, wa], blank: [base("耐える", "たえる"), nai] },
-      { before: [ni], blank: [base("耐える", "たえる"), word("られ"), nai] },
-      { before: [ni, wa], blank: [base("耐える", "たえる"), word("られ"), nai] },
+      { before: [ni], blank: [taeru, word("られ"), nai] },
+      { before: [ni, wa], blank: [taeru, word("られ"), nai] },
+      { before: [ni], blank: [taeru, aux("ない", "なかっ"), ta] },
+      { before: [ni], blank: [taeru, nai] },
+      { before: [ni, wa], blank: [taeru, nai] },
+      // 地震に堪える, 衝撃にも堪えます.
+      { before: [ni], blank: [all(taeru, dictionaryForm)] },
+      { before: [ni, particle("も")], blank: [taeru, aux("ます", "ます")] },
     ],
     en: /bear|stand|put up|hold|fit|equal/i,
-    choices: (answer) => ["過ぎ", "越え", "控え"].map((s) => s + answer.slice(1).map((t) => t.s).join("")),
-    prefer: [1204075, 117512, 223994, 207074, 1181164, 160311, 163753, 1015755],
+    choices: (answer) => ["過ぎ", "越え", "控え"].map((s) => textOf(answer).replace(/^(堪え|耐え|たえ)/, s)),
+    prefer: [154832, 1204075, 210787, 163953, 117512, 220770, 223994, 236790],
+    // kuromoji reads 堪える as こたえる.
+    readings: {
+      154832: { 堪え: "たえ" },
+      210787: { 堪え: "たえ" },
+      163953: { 堪える: "たえる" },
+      220770: { 堪え: "たえ" },
+      236790: { 堪え: "たえ" },
+    },
   },
   {
     slug: "ni-katakunai",
@@ -61,7 +74,7 @@ export const points: GrammarSource[] = [
       "かたい here is the old word for \"difficult\", so にかたくない is \"not difficult to\". You use it when the situation is so clear that anyone can picture it or understand it: 親の悲しみは想像にかたくない, it isn't hard to imagine the parents' grief.",
       "It goes with a very small set of words: 想像 (imagining), 理解 (understanding) and 察する (guessing how someone feels). You can't use it for practical tasks. For \"this kanji isn't hard to write\", say 難しくない.",
     ],
-    notes: ["Written and formal. In kanji it is 難くない, read かたくない. It does not follow むずかしい."],
+    notes: ["Written and formal. In kanji it is 難くない, read かたくない here and never むずかしくない."],
     match: { before: [dictOrNoun, ni], blank: [any(word("難く"), word("かたく")), nai] },
     choices: ["足りない", "限らない", "過ぎない"],
     prefer: [12629415],
@@ -127,7 +140,7 @@ export const points: GrammarSource[] = [
       "用心するに越したことはない, \"you can't be too careful\", is a very common example.",
     ],
     match: { before: [word("に")], blank: [base("越す", "こす"), ta], after: [word("こと")] },
-    choices: ["限った", "過ぎた", "代わった"],
+    choices: ["限った", "及んだ", "代わった"],
     prefer: [11571061, 10913730, 11169562, 74626, 9000988, 3251032, 9694340, 234587],
   },
   {
@@ -147,7 +160,7 @@ export const points: GrammarSource[] = [
       { before: [verb, ta], blank: [particle("まで")], after: [any(word("だ"), word("です"), word("よ"), word("の"))] },
       { before: [all(verb, (t) => t.form === "基本形")], blank: [particle("まで")], after: [any(word("だ"), word("です"))] },
     ],
-    choices: ["はず", "ほど", "まま"],
+    choices: ["はず", "ほど", "ため"],
     prefer: [12700646, 10711450, 3596357, 159573, 11411810, 233817, 159579, 11156612],
   },
   {
@@ -162,14 +175,14 @@ export const points: GrammarSource[] = [
     ],
     notes: ["Compare 〜までだ after a plain verb (歩くまでだ), which is about what you're ready to do. 〜ばそれまでだ is about something being over."],
     match: { before: [any(word("ば"), word("たら"), word("だら"))], blank: [word("それ"), particle("まで")], after: [any(word("だ"), word("です"), word("の"))] },
-    choices: ["それから", "それほど", "それなり"],
+    choices: ["それから", "それほど", "それゆえ"],
     prefer: [74024],
   },
   {
     slug: "sura",
     title: "〜すら",
     meaning: "even (an extreme case)",
-    formation: ["Noun (+ particle) + すら", "Noun + ですら (as the subject)", "Verb (dictionary form) + ことすら"],
+    formation: ["Noun (+ particle) + すら", "Noun + ですら (as the subject)", "Noun + ですらない (isn't even …)", "Verb (dictionary form) + ことすら"],
     explanation: [
       "すら picks out an extreme case and lets you conclude the rest: 忙しくて、昼ご飯を食べる時間すらない, I'm so busy I don't even have time for lunch. If even that isn't possible, nothing bigger is.",
       "It usually comes with a negative and often sounds dismayed. It replaces が and を, but follows other particles: 親にすら言えない, I can't even tell my parents. For \"even X does it\", with X as the subject, ですら is common: 先生ですら間違える, even teachers make mistakes.",
@@ -181,7 +194,7 @@ export const points: GrammarSource[] = [
     match: { blank: [particle("すら")] },
     en: /\beven\b|so much as/i,
     choices: ["しか", "ほど", "ばかり"],
-    prefer: [8663842, 10054849, 10123559, 217920, 208656, 3357704, 108749, 126589],
+    prefer: [8663842, 10054849, 10123559, 3449173, 208656, 3357704, 108749, 217920],
   },
   {
     slug: "dani",
@@ -197,11 +210,13 @@ export const points: GrammarSource[] = [
       "In ordinary speech, say 想像もしなかった, or 考えるだけで恐ろしい.",
     ],
     match: [
-      { before: [word("想像", "予想", "微動", "夢", "一顧", "一瞥")], blank: [word("だ"), word("に")] },
+      { before: [word("想像", "予想", "微動", "夢想", "夢", "一顧", "一瞥")], blank: [word("だ"), word("に")] },
       { before: [verb], blank: [word("だに")] },
     ],
-    choices: ["しか", "ばかり", "なり"],
-    prefer: [10541586, 11299771, 10540142, 10540325, 2598445, 10540404, 147099],
+    choices: ["しか", "ばかり", "より"],
+    prefer: [10541586, 11299771, 10540142, 10540325, 2598445, 197725, 10540404],
+    // The English says something else.
+    skip: [147099],
   },
   {
     slug: "tari-tomo",
@@ -218,9 +233,8 @@ export const points: GrammarSource[] = [
     ],
     match: { before: [pos("名詞", "接尾")], blank: [word("たり"), word("と"), word("も")] },
     choices: ["ごとに", "あたり", "につき"],
-    prefer: [2214225, 3462814, 235816, 190255, 235723, 162028, 109900, 190281],
-    // 何人 and 一粒 come out with the wrong reading.
-    skip: [187379, 369279],
+    prefer: [2214225, 3462814, 235816, 190255, 235723, 369279, 187379, 162028],
+    readings: { 369279: { 一: "ひと" }, 187379: { 何: "なん", 人: "ぴと" } },
   },
   {
     slug: "tada-nomi",
@@ -229,6 +243,7 @@ export const points: GrammarSource[] = [
     formation: [
       "ただ + Noun + のみ",
       "ただ + Verb (dictionary form) + のみ (だ)",
+      "ただ + Noun + あるのみ (nothing to do but …)",
       "ただ can be left out: Noun + のみ",
     ],
     explanation: [
@@ -242,7 +257,7 @@ export const points: GrammarSource[] = [
     match: { blank: [particle("のみ")], after: [not(word("なら"))] },
     en: /\b(only|but|just|alone)\b/i,
     choices: ["さえ", "すら", "ほど"],
-    prefer: [203623, 416188, 4894, 167549, 122977, 79405, 10050022, 81529],
+    prefer: [203623, 416188, 11584141, 4894, 127048, 10657886, 167549, 79405],
   },
   {
     slug: "atte-no",
@@ -325,23 +340,8 @@ export const points: GrammarSource[] = [
     require: (toks) => toks.some(questionWord),
     firstMatch: true,
     choices: ["なのに", "だから", "であり"],
-    prefer: [3460744, 201854, 203469, 74742, 179273, 187588, 233178, 198948],
-  },
-  {
-    slug: "to-ii-to-ii",
-    title: "〜といい〜といい",
-    meaning: "both … and …; whether you look at … or …",
-    formation: ["Noun A + といい + Noun B + といい + evaluation"],
-    explanation: [
-      "This names two features of one thing and uses them to judge the whole: 味といい香りといい、最高のコーヒーだ, in both taste and aroma, this is superb coffee. The suggestion is that you could go on and every other feature would point the same way.",
-      "What follows is the speaker's evaluation, good or bad. It isn't followed by a request or a plan.",
-    ],
-    notes: [
-      "Compare 〜といわず〜といわず, which means \"everywhere, all over\" rather than judging features: 手といわず足といわず, hands, feet and everything else.",
-      "It has nothing to do with といい meaning \"I hope\" or \"it would be good if\".",
-    ],
-    match: { before: [noun], blank: [word("と"), base("いう", "言う")], after: [noun, word("と"), base("いう", "言う")] },
-    choices: ["として", "にして", "とあって"],
+    prefer: [3460744, 201854, 203469, 74742, 179273, 187588, 234168, 233178],
+    readings: { 74742: { 成敗: "せいはい" } },
   },
   {
     slug: "you-to-mai-to",
@@ -350,7 +350,7 @@ export const points: GrammarSource[] = [
     formation: [
       "Verb (volitional) + と + same Verb + まいと",
       "Verb (volitional) + が + same Verb + まいが",
-      "まい: Godan dictionary form (行くまい); Ichidan stem or dictionary form (食べまい / 食べるまい); する → しまい / するまい",
+      "まい: Godan dictionary form (行くまい); Ichidan stem or dictionary form (食べまい / 食べるまい); する → しまい / するまい; 来る → 来(こ)まい / 来(く)るまい",
     ],
     explanation: [
       "The volitional and its negative partner まい set out both possibilities, and the rest of the sentence says that neither matters: 雨が降ろうと降るまいと、出かける, I'm going out whether it rains or not.",
@@ -364,9 +364,13 @@ export const points: GrammarSource[] = [
     match: { before: [verb], blank: [aux("まい"), word("と", "が")] },
     require: (toks) => toks.some((t, i) => t.s === "う" && ["と", "が"].includes(toks[i + 1]?.s) && toks.slice(i + 2, i + 7).some((x) => x.s === "まい")),
     choices: (answer) => ["たい", "べき", "そう"].map((s) => s + answer[1].s),
-    prefer: [173763, 124818, 8697762, 120330, 234075, 85896, 145736, 234060],
-    // The furigana of 来よう, 降ろう and 入ろう comes out wrong.
-    skip: [9817434, 119385, 119383, 119381, 189689, 189691, 183262],
+    prefer: [173763, 9817434, 189689, 8697762, 178919, 124818, 234075, 234060],
+    readings: {
+      9817434: { 来よ: "こよ", 来: "こ" },
+      189689: { 降ろ: "ふろ" },
+    },
+    // The furigana of 来よう, 降ろう and 入ろう comes out wrong; 参加する isn't "agree".
+    skip: [119385, 119383, 119381, 189691, 183262, 120330],
   },
   {
     slug: "you-ga",
