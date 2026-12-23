@@ -1,0 +1,398 @@
+import { all, any, aux, base, noun, not, particle, pos, verb, word, type Pred, type Tok } from "../../../scripts/content/grammarEngine";
+import { te, textOf, type GrammarSource } from "../source";
+
+/** Compound particles kuromoji keeps as one word (について, に対して …). */
+const compound = (...surfaces: string[]): Pred => all(pos("助詞"), word(...surfaces));
+const ni = particle("に", "格助詞");
+const wo = particle("を", "格助詞");
+const to: Pred = (t) => t.pos === "助詞" && t.s === "と";
+const comma: Pred = (t) => t.s === "、";
+/** Whatever can end a noun phrase: the noun itself, a counter, 〜たち, こと. */
+const nounLike: Pred = pos("名詞");
+/** The last word of a plain-form clause: a verb, an い-adjective, or an auxiliary such as た or ない. */
+const plainEnd: Pred = (t) => (t.pos === "動詞" || t.pos === "助動詞" || t.pos === "形容詞") && t.form === "基本形";
+const has =
+  (...surfaces: string[]) =>
+  (toks: Tok[]) =>
+    toks.some((t) => surfaces.includes(t.s));
+
+export const points: GrammarSource[] = [
+  {
+    slug: "ni-tsuite",
+    title: "〜について",
+    meaning: "about, concerning",
+    formation: ["Noun + について + verb", "Noun + についての + noun"],
+    explanation: [
+      "について marks the subject matter of talking, thinking, knowing, writing or asking: 将来について考えます, I think about the future. It is the ordinary, neutral word for \"about\" in both speech and writing.",
+      "To describe a noun, add の: 日本についての本, a book about Japan. Add は to set the topic apart: その件については, as for that matter.",
+    ],
+    notes: [
+      "\"About\" with a number is a different word: about ten people is 十人ぐらい.",
+      "The verb ついて行く (go along with, keep up with) can look the same in kana but has nothing to do with this pattern.",
+    ],
+    match: { before: [nounLike], blank: [compound("について")], after: [not(base("いく", "行く", "くる", "来る"))] },
+    en: /\babout\b/i,
+    choices: ["にとって", "によって", "に比べて"],
+    prefer: [122631, 156825, 233207, 151639, 159064, 81466, 161513, 142750],
+  },
+  {
+    slug: "ni-totte",
+    title: "〜にとって",
+    meaning: "for, to: from the viewpoint of",
+    formation: ["Person or group + にとって + judgement", "Noun + にとっての + noun"],
+    explanation: [
+      "にとって names the person or group from whose position something is true: 私にとって家族は大切です, family is important to me. What follows is a judgement or a description, such as important, difficult, easy, necessary, or a big problem.",
+      "It doesn't mark who receives something or who an action is done for. \"I bought it for my friend\" is 友達のために買いました, not 友達にとって.",
+    ],
+    notes: [
+      "Compare に対して, which gives the target of an attitude or action: 私に対して親切だ, (he) is kind to me. With にとって nothing is aimed at the person; the statement is simply true from where they stand.",
+    ],
+    match: { before: [nounLike], blank: [compound("にとって")], after: [not(base("おく", "ある", "いる"))] },
+    en: /\b(to|for)\b/i,
+    choices: ["について", "によって", "を通して"],
+    prefer: [167170, 144360, 195041, 10802080, 10543602, 3388758, 12556445, 164781],
+  },
+  {
+    slug: "ni-taishite",
+    title: "〜に対して",
+    meaning: "towards, to, against; in contrast to",
+    formation: ["Noun + に対して + verb / adjective", "Noun + に対する + noun", "Plain clause (noun / な-adjective + な) + のに対して, contrasting clause"],
+    explanation: [
+      "に対して marks the target that an attitude, feeling or action is directed at: 客に対して失礼だ, it is rude to the customer. It goes with words like kind, strict, angry, responsible, oppose and reply.",
+      "It also sets two things side by side as opposites. 兄は背が高いのに対して、弟は低い means \"the older brother is tall, whereas the younger one is short\". それに対して does the same at the start of a new clause.",
+    ],
+    notes: [
+      "In writing, て is often dropped: に対し.",
+      "に対して is about direction, について is about topic. 先生に対して話す is speaking to the teacher; 先生について話す is talking about the teacher.",
+    ],
+    match: { before: [nounLike], blank: [compound("に対して", "に対し")] },
+    en: /\b(to|towards?|against|with|at|for|whereas)\b/i,
+    choices: ["として", "を通して", "において"],
+    prefer: [8002422, 10104846, 114441, 226134, 105809, 144835, 9032154, 87970],
+    skip: [153070],
+  },
+  {
+    slug: "ni-yotte",
+    title: "〜によって",
+    meaning: "by (agent or means); depending on",
+    formation: ["Noun + によって", "Plain verb + ことによって (by doing)"],
+    explanation: [
+      "With a passive verb, によって names who did it: この本は有名な作家によって書かれた, this book was written by a famous writer. For making, writing, discovering and inventing, によって is used rather than plain に.",
+      "It also gives a means or cause: 話し合いによって解決する, to settle something by discussion.",
+      "Before words like 違う and 変わる it means \"depending on\": 日によって違います, it differs from day to day.",
+    ],
+    notes: ["For everyday tools and transport, use で: バスで行く, not バスによって行く. によって sounds formal in that sense."],
+    match: { before: [nounLike], blank: [compound("によって")], after: [not(any(particle("は"), base("いく", "行く", "くる", "来る")))] },
+    en: /\b(by|depends?|depending|vary|varies|differ\w*|from .+ to)\b/i,
+    choices: ["にとって", "について", "に比べて"],
+    prefer: [93118, 1166205, 221148, 202379, 222460, 1827988, 152802, 9246658],
+  },
+  {
+    slug: "ni-yoru-to",
+    title: "〜によると",
+    meaning: "according to",
+    formation: ["Source + によると, information + そうだ / らしい / ということだ"],
+    explanation: [
+      "によると names where a piece of information comes from: ニュースによると、大きい地震があったそうです, according to the news, there was a big earthquake.",
+      "The sentence usually closes with something that marks it as second-hand, such as そうだ, らしい or ということだ. The source is a person, a report, a forecast and so on.",
+    ],
+    notes: [
+      "によれば means the same and is a touch more formal.",
+      "For your own opinion, don't say 私によると. Use 私の考えでは or 〜と思う.",
+    ],
+    match: { before: [nounLike], blank: [ni, all(verb, word("よる")), to] },
+    en: /\b(according to|says?|said)\b/i,
+    choices: ["によって", "について", "にとって"],
+    prefer: [125089, 1166048, 9859307, 10330114, 2458766, 8888417, 98378, 171888],
+    skip: [13337165, 145168, 145108],
+  },
+  {
+    slug: "toshite",
+    title: "〜として",
+    meaning: "as, in the role of",
+    formation: ["Noun + として", "Noun + としての + noun"],
+    explanation: [
+      "として gives the role, status or purpose in which someone or something acts: 教師として働く, to work as a teacher; 趣味として絵をかく, to paint as a hobby.",
+      "The role is really held or really used that way. For \"like a teacher\" when the person isn't one, Japanese uses のように: 先生のように話す, to talk like a teacher.",
+    ],
+    notes: ["Someone + としては means \"for my part\", \"speaking as\": 私としては反対です, for my part, I'm against it."],
+    match: { before: [nounLike], blank: [compound("として")], after: [not(any(particle("は"), particle("も")))] },
+    en: /\bas an? \w+/i,
+    choices: ["に対して", "にとって", "において"],
+    prefer: [1553806, 9594333, 1429042, 87219, 10906623, 198018, 13155596, 8400578],
+  },
+  {
+    slug: "ni-kansuru",
+    title: "〜に関する / 〜に関して",
+    meaning: "concerning, about (formal)",
+    formation: ["Noun + に関する + noun", "Noun + に関して + verb / clause"],
+    explanation: [
+      "に関する and に関して mean \"about\", like について, but sound more formal. You'll meet them in reports, news, meetings and official notices.",
+      "Which form you need depends on what comes next. Directly before a noun use に関する: 環境に関する問題, problems concerning the environment. Before a verb or a whole clause use に関して: 環境に関して話す, to speak concerning the environment.",
+    ],
+    notes: ["With について, the noun form needs の (についての本). に関する already describes the noun, so nothing is added: に関する本."],
+    match: { before: [nounLike], blank: [compound("に関する", "に関して")], after: [not(any(word("限り"), base("言う")))] },
+    en: /\b(about|on|regarding|concerning|regards?|to do with)\b/i,
+    choices: (answer) => (textOf(answer) === "に関する" ? ["による", "にとっての", "としての"] : ["にとって", "によって", "に比べて"]),
+    prefer: [192257, 187292, 12068427, 10276557, 154830, 219423, 11149251, 11557745],
+  },
+  {
+    slug: "ni-kurabete",
+    title: "〜に比べて",
+    meaning: "compared with",
+    formation: ["Noun + に比べて", "Plain clause + のに比べて"],
+    explanation: [
+      "に比べて sets up the thing you are measuring against: 去年に比べて今年は暑い, compared with last year, this year is hot. It comes from the verb 比べる, to compare.",
+      "It does nearly the same job as より, but より is a short \"than\", while に比べて openly draws a comparison. That suits it to changes over time, figures and general trends.",
+    ],
+    notes: ["に比べると and に比べれば mean much the same: \"if you compare it with …\". In writing, に比べ is also common."],
+    match: { before: [nounLike], blank: [ni, all(verb, word("比べ", "くらべ")), te] },
+    en: /\b(compar\w+|than|since|against|this year)\b/i,
+    choices: ["について", "にとって", "によって"],
+    prefer: [665085, 235813, 174625, 122821, 169801, 126955, 184432, 1615589],
+  },
+  {
+    slug: "ni-oite",
+    title: "〜において",
+    meaning: "in, at, on (formal)",
+    formation: ["Noun + において + clause", "Noun + における + noun"],
+    explanation: [
+      "において is a formal で. It marks the place, time or field in which something happens or holds true: 会議は東京において行われる, the meeting will be held in Tokyo.",
+      "It is especially common with abstract settings such as 人生 (life), 社会 (society) and 科学 (science). Before a noun it becomes における: 社会における問題, problems in society.",
+    ],
+    notes: ["It belongs to writing and speeches. For everyday actions keep to で: 家で食べる, to eat at home, never 家において食べる."],
+    match: { before: [nounLike], blank: [compound("において", "における")], after: [not(any(base("ある", "いく", "おく", "くる", "くださる", "下さる"), particle("は"), particle("も")))] },
+    en: /\b(in|at|on)\b/i,
+    choices: (answer) => (textOf(answer) === "における" ? ["による", "としての", "に関する"] : ["によって", "に比べて", "にしたがって"]),
+    prefer: [3324125, 10329989, 11992138, 4022623, 144030, 8573848, 2365521, 112788],
+  },
+  {
+    slug: "ni-shitagatte",
+    title: "〜にしたがって",
+    meaning: "in accordance with, following; as (one thing changes, so does another)",
+    formation: ["Noun + にしたがって", "Verb dictionary form + にしたがって"],
+    explanation: [
+      "This comes from the verb 従う, to follow or obey. After a noun such as a rule, an instruction or advice, it means \"in accordance with\": 地図にしたがって歩く, to walk following the map.",
+      "After a verb that describes a change, it means \"as\": 北へ行くにしたがって寒くなる, it gets colder as you go north. The second change follows from the first, step by step.",
+    ],
+    notes: [
+      "Both the kanji 従って and the kana したがって are used.",
+      "In the \"as\" sense につれて is close, but につれて can't be used for following a rule or an instruction.",
+    ],
+    match: [
+      { before: [any(nounLike, all(verb, plainEnd))], blank: [compound("に従って", "にしたがって")], after: [not(base("おく", "いる", "さえ", "くださる", "は"))] },
+      {
+        before: [any(nounLike, all(verb, plainEnd))],
+        blank: [ni, all(verb, base("従う", "したがう"), word("従っ", "したがっ")), te],
+        after: [not(base("おく", "いる", "さえ", "くださる", "は"))],
+      },
+    ],
+    en: /\b(accord\w*|follow\w*|directed|on your|on my|as|more)\b/i,
+    choices: ["に反して", "に比べて", "に対して"],
+    prefer: [161662, 121835, 165707, 177367, 141347, 165207, 231885, 75101],
+  },
+  {
+    slug: "ni-tsurete",
+    title: "〜につれて",
+    meaning: "as … (one change goes along with another)",
+    formation: ["Verb dictionary form + につれて", "Noun of change + につれて"],
+    explanation: [
+      "につれて links two gradual changes: as the first moves on, so does the second. 春が近づくにつれて暖かくなる, it gets warmer as spring approaches.",
+      "Both halves have to describe something that changes bit by bit, so you'll often see なる, 増える or 〜てくる in the second half. It isn't used for a single event, and the second half can't be a request or something you plan to do.",
+    ],
+    notes: ["In writing it is often shortened to につれ.", "にしたがって can replace it in this sense and sounds a little stiffer."],
+    match: { before: [any(verb, nounLike)], blank: [compound("につれて", "につれ")] },
+    en: /\b(as|with|the \w+er)\b/i,
+    choices: ["代わりに", "に対して", "にとって"],
+    prefer: [122947, 12378708, 150703, 144445, 184006, 79769, 225478, 148313],
+    readings: { 79769: { 夜: "よ" } },
+  },
+  {
+    slug: "wo-tooshite",
+    title: "〜を通して / 〜を通じて",
+    meaning: "through, by way of; throughout",
+    formation: ["Noun + を通して", "Noun + を通じて", "Period + を通して / を通じて"],
+    explanation: [
+      "Both forms say that something happens through a person, an activity or a channel: 友達を通して知り合う, to get to know someone through a friend; 仕事を通じて学ぶ, to learn through one's work.",
+      "After a period of time they mean \"throughout\": 一年を通して暖かい, it's warm all year round.",
+      "In most sentences you can use either. を通して (とおして) suits an experience you go through yourself, while を通じて (つうじて) is common for contacts, media and other channels.",
+    ],
+    notes: ["目を通す is a set phrase meaning \"to look over\" a document. It is not this pattern."],
+    match: { before: [all(nounLike, not(word("目", "手", "袖", "糸", "話", "水", "我")))], blank: [compound("を通して", "を通じて")] },
+    en: /\b(through\w*|by|whole|entire|all year)\b/i,
+    choices: ["に対して", "に比べて", "にとって"],
+    prefer: [10212635, 2192757, 13066069, 1184170, 2255565, 200176, 221918, 10901482],
+    skip: [77662, 80850, 217221, 169401],
+  },
+  {
+    slug: "wo-chuushin-ni",
+    title: "〜を中心に",
+    meaning: "centred on, mainly around",
+    formation: ["Noun + を中心に", "Noun + を中心として", "Noun + を中心とした + noun"],
+    explanation: [
+      "中心 is \"centre\", so を中心に says that something turns around one person, place or thing, or is concentrated there: 駅を中心に店が増えた, shops have increased, mainly around the station.",
+      "The centre can be physical, or simply whatever matters most: 子供を中心に考える, to think with the children as the main concern. を中心として means the same and is slightly more formal.",
+    ],
+    notes: ["Compare 〜の中心に, which is only a location: 町の中心にある, it is in the centre of the town."],
+    match: [
+      { before: [nounLike], blank: [wo, word("中心"), ni] },
+      { before: [nounLike], blank: [wo, word("中心"), compound("として")] },
+      { before: [nounLike], blank: [wo, word("中心"), to, all(verb, word("し")), te] },
+      { before: [nounLike], blank: [wo, word("中心"), to, all(verb, word("し")), aux("た", "た")], after: [pos("名詞")] },
+    ],
+    choices: (answer) => (textOf(answer).endsWith("た") ? ["に代わる", "に反する", "による"] : ["に加えて", "に比べて", "に代わって"]),
+    prefer: [5287, 143400, 74359, 126949, 206893, 212124],
+  },
+  {
+    slug: "kawari-ni",
+    title: "〜代わりに",
+    meaning: "instead of; in exchange for",
+    formation: ["Noun + の代わりに", "Plain verb + 代わりに"],
+    explanation: [
+      "代わりに says that one thing takes the place of another: コーヒーの代わりにお茶を飲む, to drink tea instead of coffee. With a verb, it means doing one thing rather than another: 出かける代わりに家で休む, to rest at home instead of going out.",
+      "After a verb it can also describe a trade, where one thing is given to balance another: 手伝う代わりに昼ご飯をおごってもらう, to be treated to lunch in exchange for helping.",
+    ],
+    notes: ["It is also written かわりに. On its own at the start of a clause, 代わりに means \"instead\"."],
+    match: { before: [any(particle("の"), plainEnd)], blank: [word("代わり", "かわり", "替わり"), ni] },
+    en: /\b(instead|in place of|in exchange|in return)\b/i,
+    choices: ["とおりに", "たびに", "ついでに"],
+    prefer: [3386454, 1052660, 148497, 83289, 1170914, 11025681, 1097643, 152898],
+  },
+  {
+    slug: "to-tomo-ni",
+    title: "〜とともに",
+    meaning: "together with; as, along with (a change)",
+    formation: ["Noun + とともに", "Verb dictionary form + とともに"],
+    explanation: [
+      "とともに is a formal \"together with\". With people it means the same as と一緒に: 家族とともに暮らす, to live with one's family.",
+      "With a change or a passing of time, it says two things move together: 年とともに体が弱くなる, the body grows weaker with age. After an event it can mean \"at the same moment as\": 夜明けとともに出発する, to set out at dawn.",
+    ],
+    notes: [
+      "The kanji spelling と共に is also common.",
+      "In conversation, と一緒に is the natural choice for doing something with a person. とともに belongs to writing and speeches.",
+    ],
+    match: [
+      { before: [any(nounLike, all(verb, plainEnd))], blank: [compound("とともに", "と共に")] },
+      { before: [any(nounLike, all(verb, plainEnd))], blank: [to, word("ともに", "共に")] },
+      { before: [any(nounLike, all(verb, plainEnd))], blank: [to, word("とも", "共"), ni] },
+    ],
+    en: /\b(with|at|as)\b/i,
+    choices: ["に対して", "に比べて", "にとって"],
+    prefer: [86442, 10172695, 10138004, 101377, 10832515, 10920744, 12003534, 124360],
+    skip: [84027, 182963, 1185720, 2552633, 76159],
+  },
+  {
+    slug: "ni-kawatte",
+    title: "〜に代わって",
+    meaning: "in place of, on behalf of",
+    formation: ["Noun + に代わって"],
+    explanation: [
+      "に代わって says that someone steps into another person's place and does the job for them: 社長に代わってあいさつする, to give a greeting on behalf of the company president.",
+      "It also describes a new thing that takes over from an old one: 手紙に代わってメールが使われる, email is used in place of letters.",
+    ],
+    notes: [
+      "の代わりに overlaps when one person does another's job, but it is more casual and wider. It can also mean choosing B instead of A, as in コーヒーの代わりにお茶, where に代わって doesn't fit.",
+      "に代わり is a more formal, written form.",
+    ],
+    match: [
+      { before: [nounLike], blank: [ni, all(verb, base("代わる", "かわる"), word("代わっ", "かわっ")), te], after: [not(base("いる", "しまう", "もらう", "くる", "いく"))] },
+      { before: [nounLike], blank: [compound("に代わって", "にかわって")] },
+    ],
+    en: /\b(for|behalf|place|replaced|instead)\b/i,
+    choices: ["によって", "にとって", "に対して"],
+    prefer: [10610371, 152861, 215515, 94790, 125469, 119515, 216033, 125301],
+    skip: [182153, 10514418, 197398],
+  },
+  {
+    slug: "ni-kuwaete",
+    title: "〜に加えて",
+    meaning: "in addition to",
+    formation: ["Noun + に加えて", "Plain verb + ことに加えて"],
+    explanation: [
+      "に加えて stacks one thing on top of another: 雨に加えて風も強くなった, in addition to the rain, the wind got stronger too. It comes from 加える, to add.",
+      "The added item often takes も. The pattern sounds a little formal, so it suits reports and explanations. In casual talk, people more often say それに (besides) or 〜だけでなく (not only).",
+    ],
+    notes: ["Don't mix it up with the plain verb 加える in recipes and sums: 水に塩を加えてください, please add salt to the water."],
+    match: { before: [nounLike], blank: [ni, all(verb, word("加え", "くわえ")), te] },
+    en: /\b(in addition|besides|as well as)\b/i,
+    choices: ["に対して", "に比べて", "にとって"],
+    prefer: [2244826, 88695, 213155, 182439, 189619, 126450, 167155, 121748],
+  },
+  {
+    slug: "ni-tsuki-per",
+    title: "〜につき",
+    meaning: "per, for each; owing to (in notices)",
+    formation: ["Number + counter + につき + amount", "Noun + につき (reason, in notices)"],
+    explanation: [
+      "After a number with a counter, につき means \"per\": 一人につき二つ, two per person. The amount for each unit comes after it. It is common in prices, pay, rules and instructions.",
+      "On signs and in formal notices, noun + につき gives a reason: 工事中につき, owing to construction work.",
+    ],
+    notes: [
+      "Both uses are formal. In conversation a rate is usually just に: 一日に三回, three times a day.",
+      "The reason sense belongs to written notices. In speech, use ので or から.",
+    ],
+    match: [
+      { before: [any(pos("名詞", "接尾"), noun)], blank: [compound("につき")], after: [any(pos("名詞"), comma)] },
+      { before: [any(pos("名詞", "接尾"), noun)], blank: [ni, all(verb, word("つき"))], after: [comma] },
+    ],
+    en: /\b(per|each|an?|every|in view of)\b/i,
+    choices: ["にとって", "に比べて", "にかけて"],
+    prefer: [11121283, 166696, 93593, 222379, 158483, 235828, 459035, 186040],
+    readings: { 11121283: { 一: "ひと", 人: "り" } },
+    skip: [172875, 222151, 162062, 158005],
+  },
+  {
+    slug: "wo-hajime",
+    title: "〜をはじめ",
+    meaning: "starting with, including: … and others",
+    formation: ["Noun + をはじめ(として)", "Noun + をはじめとする + noun"],
+    explanation: [
+      "をはじめ puts forward the leading example of a group, then goes on to the rest: 社長をはじめ、社員全員が集まった, everyone in the company gathered, starting with the president.",
+      "The noun before it is the most typical or most important member, and what follows covers the whole group. That makes it different from や or など, which list examples without ranking them.",
+      "Directly before a noun, use をはじめとする: 東京をはじめとする大都市, big cities such as Tokyo.",
+    ],
+    notes: ["It is a fairly formal pattern, common in news, speeches and introductions. It isn't the verb はじめる (to begin), as in 仕事をはじめる."],
+    match: [
+      { before: [any(nounLike, pos("記号", "括弧閉"))], blank: [wo, all(pos("名詞"), word("はじめ", "始め", "初め"))], after: [not(any(particle("から"), particle("に"), to))] },
+      { before: [any(nounLike, pos("記号", "括弧閉"))], blank: [wo, all(pos("名詞"), word("はじめ", "始め", "初め")), to, all(verb, word("する"))] },
+    ],
+    en: /\b(including|starting with|such as)\b/i,
+    choices: (answer) => (textOf(answer).endsWith("する") ? ["に対する", "に代わる", "による"] : ["に対し", "に比べ", "につき"]),
+    prefer: [393887, 400081],
+  },
+  {
+    slug: "kara-ni-kakete",
+    title: "〜から〜にかけて",
+    meaning: "from … through …, over the span between",
+    formation: ["Time + から + time + にかけて", "Place + から + place + にかけて"],
+    explanation: [
+      "This marks out a stretch of time or space in which something happens or spreads: 夕方から夜にかけて雨が降る, it will rain from the evening into the night. 肩から腕にかけて痛い, it hurts from the shoulder down the arm.",
+      "The edges are loose. から〜まで gives a definite start and end point and suggests the thing goes on without a break; から〜にかけて only says that it happens somewhere within that span, perhaps on and off.",
+    ],
+    notes: ["For fixed limits such as opening hours use まで: 九時から五時まで, from nine to five.", "にかけては after a skill is another expression: 料理にかけては, when it comes to cooking."],
+    match: { before: [nounLike], blank: [compound("にかけて")], after: [not(particle("は"))] },
+    require: has("から"),
+    en: /\b(from|between|over)\b/i,
+    choices: ["に対して", "について", "によって"],
+    prefer: [4212797, 107236, 10079807, 393788],
+  },
+  {
+    slug: "okage-de",
+    title: "〜おかげで",
+    meaning: "thanks to",
+    formation: ["Noun + のおかげで", "Plain verb / い-adjective + おかげで", "な-adjective + な + おかげで"],
+    explanation: [
+      "おかげで gives the cause of a good result, with a sense of gratitude or relief: 先生のおかげで合格した, thanks to my teacher, I passed. With a verb: 早く寝たおかげで元気だ, I feel well thanks to going to bed early.",
+      "To put the cause last, end the sentence with おかげだ: 合格したのは先生のおかげだ, it's thanks to my teacher that I passed.",
+    ],
+    notes: [
+      "For a bad result use せいで instead. おかげで with a bad result is sarcastic, just like \"thanks to you\" in English.",
+      "おかげさまで is a set polite reply when someone asks how you are or how things went.",
+    ],
+    match: { before: [any(particle("の"), plainEnd)], blank: [word("おかげ", "お陰"), any(particle("で"), all(pos("助動詞"), word("で")))] },
+    en: /\b(thanks to|because of)\b/i,
+    choices: ["かわりに", "くせに", "ように"],
+    prefer: [178562, 11926660, 467306, 10764041, 178956, 173438, 11032323, 117026],
+    skip: [94738, 173114, 173123, 178563],
+  },
+];

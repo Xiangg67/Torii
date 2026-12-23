@@ -18,20 +18,10 @@ import {
   verb,
   word,
   type Pred,
-  type PointSource,
   type Tok,
 } from "../../scripts/content/grammarEngine";
+import { te, type GrammarSource } from "./source";
 
-export interface GrammarSource extends PointSource {
-  slug: string;
-  title: string;
-  meaning: string;
-  formation: string[];
-  explanation: string[];
-  notes?: string[];
-}
-
-const te: Pred = (t) => t.pos === "助詞" && t.d1 === "接続助詞" && (t.s === "て" || t.s === "で");
 const masu = aux("ます", "ます");
 const desuEnd = aux("です", "です");
 const politeEnd: Pred = any(aux("です"), aux("ます"));
@@ -711,7 +701,3 @@ export const n5Grammar: GrammarSource[] = [
     choices: ["た", "ます", "ない"],
   },
 ];
-
-// Guards against mistakes in this file.
-const slugs = n5Grammar.map((g) => g.slug);
-if (new Set(slugs).size !== slugs.length) throw new Error("Duplicate Grammar Point slug");

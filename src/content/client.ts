@@ -27,7 +27,6 @@ export const fetchEnglishWords = (): Promise<ReadonlySet<string>> =>
     (words) => new Set(words),
     () => new Set(),
   );
-/** Only levels with Grammar Points have a file (N5 for now). */
 export const fetchGrammar = (level: JlptLevel) => getJson<GrammarPoint[]>(`/content/grammar/${level.toLowerCase()}.json`);
 
 /** The word, kanji or Grammar Point behind each Card, fetching only the JLPT Levels needed. */

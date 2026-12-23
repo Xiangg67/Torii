@@ -21,15 +21,12 @@ export const segmentsText = (segments: { text: string }[]) => segments.map((s) =
 export const answerText = (example: ExampleSentence) => segmentsText(example.answer);
 
 /**
- * Which Example Sentence to show: a different one each Review where possible,
- * so the Learner learns the pattern and not one sentence.
+ * Which Example Sentence to show: the next one in turn, by Review count. A
+ * point with more than one never shows the same sentence twice running, so the
+ * Learner learns the pattern and not one sentence.
  */
-export function pickExample(point: GrammarPoint, state: SrsState | null | undefined, random = Math.random): ExampleSentence {
-  const n = point.examples.length;
-  const reps = state?.reps ?? 0;
-  // Step through the examples by Review count, starting somewhere random.
-  const offset = Math.floor(random() * n);
-  return point.examples[(reps + offset) % n];
+export function pickExample(point: GrammarPoint, state: SrsState | null | undefined): ExampleSentence {
+  return point.examples[(state?.reps ?? 0) % point.examples.length];
 }
 
 /** The options for multiple choice: the answer and its wrong options, shuffled. */

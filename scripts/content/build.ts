@@ -18,7 +18,7 @@ import type { CardId, CardIndex, ContentManifest, JlptLevel, KanjiEntry, StrokeO
 import { jlptLevels } from "../../src/content/types";
 import { parseCsv } from "./csv";
 import { commonWordPairs, frequencyScore, parseJmdict, type JmdictEntry } from "./jmdict";
-import { buildGrammar } from "./grammar";
+import { buildGrammar, type KanjiByLevel } from "./grammar";
 import { buildKanaDecks } from "./kana";
 import { parseKanjidic } from "./kanjidic";
 import { baseReadings, chooseMainReading } from "./mainReading";
@@ -237,9 +237,10 @@ async function main() {
   const kunMain = kanji.filter((k) => k.mainReading.kind === "kun").length;
   note("Kanji", `main reading is the kun'yomi for ${kunMain} of ${kanji.length} kanji (override in content/overrides/kanji-main-reading.json)`);
 
-  // Grammar (Example Sentences use only kanji taught by the end of N4)
-  const grammarKnown = new Set(kanji.filter((k) => k.level === "N5" || k.level === "N4").map((k) => k.literal));
-  const grammar = await buildGrammar(grammarKnown, hashes, (line) => note("Grammar", line));
+  // Grammar
+  const kanjiByLevel = {} as KanjiByLevel;
+  for (const level of jlptLevels) kanjiByLevel[level] = new Set(kanji.filter((k) => k.level === level).map((k) => k.literal));
+  const grammar = await buildGrammar(kanjiByLevel, hashes, (line) => note("Grammar", line));
 
   // Card IDs (ADR 0007)
   const built: CardId[] = [

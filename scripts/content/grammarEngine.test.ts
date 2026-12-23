@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { aux, choicesFor, END, findMatches, loadTokenizer, particle, segmentsOf, tokenSegments, word, type Tokenize } from "./grammarEngine";
+import { aux, choicesFor, END, findMatches, loadTokenizer, particle, sentenceFinder, segmentsOf, tokenSegments, withReadings, word, type Tokenize } from "./grammarEngine";
 
 let tokenize: Tokenize;
 beforeAll(async () => {
@@ -27,7 +27,48 @@ describe("matching", () => {
   });
 });
 
+describe("finding sentences", () => {
+  it("offers only sentences holding a word that suits the first blank", () => {
+    const candidate = (id: number, text: string) => ({ id, text, author: "a", native: true, toks: tokenize(text), en: { id, text: "", author: "b" } });
+    const find = sentenceFinder([candidate(1, "花は赤いです。"), candidate(2, "はなが好きです。"), candidate(3, "今日は雨は降らない。")]);
+    const ids = (match: Parameters<typeof find>[0]["match"]) => find({ match, choices: [] }).map((c) => c.id).sort();
+    expect(ids({ blank: [particle("は", "係助詞")] })).toEqual([1, 3]);
+    expect(ids([{ blank: [particle("は", "係助詞")] }, { blank: [particle("が")] }])).toEqual([1, 2, 3]);
+  });
+});
+
 describe("furigana", () => {
+  it("reads 何 as なん before t, d and n sounds, but not before に", () => {
+    const read = (text: string) => segmentsOf(withReadings(tokenize(text)))[0].reading;
+    expect(["何でもない。", "何と言う？", "何の本？"].map(read)).toEqual(["なん", "なん", "なん"]);
+    expect(["何が好き？", "何になる？", "何もない。"].map(read)).toEqual(["なに", "なに", "なに"]);
+  });
+
+  it("reads hours, minutes and 他 as they sound", () => {
+    const read = (text: string) => withReadings(tokenize(text)).map((t) => t.reading || t.s).join("");
+    expect(read("九時です")).toBe("くじです");
+    expect(read("四時です")).toBe("よじです");
+    expect(read("10分です")).toBe("10ぷんです");
+    expect(read("5分です")).toBe("5ふんです");
+    expect(read("他の本")).toBe("ほかのほん");
+  });
+
+  it("reads counters and words that depend on their neighbours", () => {
+    const read = (text: string) => withReadings(tokenize(text)).map((t) => t.reading || t.s).join("");
+    expect(read("一人で行く")).toBe("ひとりでいく");
+    expect(read("五月一日")).toBe("ごがつついたち");
+    expect(read("二十日に")).toBe("はつかに");
+    expect(read("長い間")).toBe("ながいあいだ");
+    expect(read("間がない")).toBe("まがない");
+    expect(read("金がない")).toBe("かねがない");
+    expect(read("金の指輪")).toBe("きんのゆびわ");
+  });
+
+  it("takes a hand-written reading for one sentence", () => {
+    const toks = withReadings(tokenize("好奇心を抱いて"), { 抱い: "いだい" });
+    expect(segmentsOf(toks).at(-2)).toEqual({ text: "抱", reading: "いだ" });
+  });
+
   it("splits kana off a word's kanji", () => {
     const [nonde] = tokenize("飲んで");
     expect(tokenSegments(nonde)).toEqual([{ text: "飲", reading: "の" }, { text: "ん" }]);
