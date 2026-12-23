@@ -129,6 +129,7 @@ export const points: GrammarSource[] = [
       "Most sentences are negative and carry surprise or criticism. It states facts, so don't follow it with a request, an order or an intention.",
     ],
     notes: ["〜どころか can do the same job, but it can also flatly correct what someone thinks (\"far from it\"). はおろか can't."],
+    accept: { はおろか: ["どころか", "はもちろん", "はもとより"] },
     match: { blank: [wa, word("おろか", "疎か")], after: [not(any(pos("助動詞"), ni))] },
     choices: ["をめぐって", "に応じて", "を通じて"],
     prefer: [3447496, 159150, 208596, 82127, 162410],
@@ -146,6 +147,7 @@ export const points: GrammarSource[] = [
       "〜はともかく is very close and more conversational. It often weighs two things against each other (A may be so-so, but B is good), while さておき simply shelves A.",
       "何はさておき means \"before anything else\".",
     ],
+    accept: { はさておき: ["はさておいて", "はともかく", "はともかくとして"], はさておいて: ["はさておき", "はともかく", "はともかくとして"], 187695: ["はともあれ"] },
     match: [
       { blank: [wa, word("さておき")] },
       { blank: [wa, word("さておい"), te] },
@@ -167,6 +169,7 @@ export const points: GrammarSource[] = [
       "The N2 form 〜ことなく describes doing something without another thing happening (休むことなく働く, work without resting). ことなしに leans towards a necessary condition.",
       "Don't confuse なくして with をなくして from なくす, \"to lose\". The grammar point has no を.",
     ],
+    accept: { なくして: ["なしに", "なしで"], 無くして: ["なしに", "なしで"], 180368: ["ことなく"], 77389: [] },
     match: [
       { before: [dictionaryForm], blank: [word("こと", "事"), word("なし", "無し"), ni] },
       { before: [noun], blank: [all(adjective, word("なく", "無く")), word("し"), te] },
@@ -226,6 +229,7 @@ export const points: GrammarSource[] = [
       "It is stiff and written, at home in laws, essays and sayings. In conversation use でも for \"even\" and 〜といっても or けれど for \"although\".",
       "The saying 中らずといえども遠からず means \"not spot on, but not far off\".",
     ],
+    accept: { 144777: ["であっても", "とはいえ"], 603271: ["とはいえ"], 85200: ["とはいえ"] },
     match: { blank: [word("と"), word("いえ", "言え"), word("ども")] },
     choices: ["とあって", "だけに", "ばかりに"],
     prefer: [144777, 603271, 85200, 178263],
@@ -243,6 +247,7 @@ export const points: GrammarSource[] = [
       "〜といえども is stiffer and tends to state general rules (\"even an expert …\"). とはいえ usually speaks about the actual case at hand.",
       "Don't confuse it with 〜とはいえない, \"you can't say that …\".",
     ],
+    accept: { とは言え: ["といっても"], とはいえ: ["といっても"] },
     match: { blank: [word("と"), wa, word("いえ", "言え")], after: [not(any(word("ない", "なかっ", "ませ", "ど", "ば", "ぬ", "ます"), pos("助動詞")))] },
     choices: ["とあって", "からには", "とたんに"],
     prefer: [229160, 76485, 10644033],
@@ -339,6 +344,7 @@ export const points: GrammarSource[] = [
       "〜に値する (deserve) is close and is used for praise and criticism alike. に足る is about reaching a sufficient level.",
       "Apart from 取るに足らない, this is written style. You may also see に足りる.",
     ],
+    accept: { に足らない: ["に足[た]りない"] },
     match: [
       { before: [any(all(verb, dictionaryForm), word("なす"))], blank: [ni, word("足る")] },
       { before: [all(verb, dictionaryForm)], blank: [ni, word("足ら"), word("ない")] },

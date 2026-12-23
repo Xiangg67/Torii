@@ -20,6 +20,7 @@ export const points: GrammarSource[] = [
       "The speaker is holding back. If you simply agree, a plain 分かる is warmer; 分からないでもない usually leads into a \"but\".",
       "N2's 〜ないことはない also admits a possibility, but it is more neutral. 〜ないものでもない sounds stiff and a little grudging.",
     ],
+    accept: { ないでもない: ["なくもない", "ないこともない"], なくもない: ["ないでもない", "ないこともない"] },
     match: [
       { before: [verb], blank: [naiAux, any(word("もの"), word("もん")), particle("でも"), finalNai] },
       { before: [verb], blank: [naiAux, any(word("もの"), word("もん")), word("で"), mo, finalNai] },
@@ -161,6 +162,7 @@ export const points: GrammarSource[] = [
       "がてら is friendly and everyday. かたがた does the same job in formal speech and letters, with a small set of polite nouns: お礼かたがた (partly to say thank you), ご挨拶かたがた, ご報告かたがた.",
     ],
     notes: ["〜ながら only says that two things happen at the same time, such as listening to music while eating. With がてら, a single trip or action kills two birds with one stone."],
+    accept: { 6738903: ["かたがた"], 8748068: ["かたがた"] },
     match: [{ blank: [word("が"), word("てら")] }, { blank: [word("がてら")] }, { before: [noun], blank: [word("かたがた")] }],
     choices: ["がちに", "っぱなし", "まみれ"],
     prefer: [6738911, 6738893, 6738903, 8748068, 75639],

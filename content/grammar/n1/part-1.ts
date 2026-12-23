@@ -19,6 +19,7 @@ export const points: GrammarSource[] = [
       "The second half is something quick that really happened, usually a deliberate action that somebody was ready to take. It can't be a command, a request or a plan. For those, use たら or 〜たらすぐ.",
     ],
     notes: ["This is a written, storytelling expression. In conversation people say 〜たとたん or 〜てすぐ. や否や has almost the same meaning but is easier to use for things that simply happen, such as rain starting."],
+    accept: { が早いか: ["や否[いな]や", "や"] },
     match: [
       { before: [dictionaryForm], blank: [particle("が"), word("早い", "はやい"), particle("か")] },
       // 76115: 早いかただ一人 is split as 早い + かた + だ, so か stays outside the blank.
@@ -38,6 +39,7 @@ export const points: GrammarSource[] = [
       "The verb before it stays in the dictionary form even when the whole sentence is about the past. What follows is a fact, often a sudden or striking one, so it can't be a request, an order or your own intention.",
     ],
     notes: ["It's formal and mostly written. You'll see it in kanji and as やいなや. Unlike 〜なり, the two halves can easily have different subjects."],
+    accept: { や否や: ["や", "が早[はや]いか"], やいなや: ["や", "が早[はや]いか"], 212330: ["や"] },
     match: [
       { before: [dictionaryForm], blank: [word("やいなや")] },
       { before: [dictionaryForm], blank: [word("や"), word("否や", "いなや")] },
@@ -60,6 +62,7 @@ export const points: GrammarSource[] = [
       "Compare や否や, which allows two different subjects (ベルが鳴るや否や、みんなが立った).",
       "Don't mix it up with AなりBなり, which offers choices: 電話するなりメールするなり, \"phone, or email, or whatever\".",
     ],
+    accept: { なり: ["や否[いな]や", "や", "が早[はや]いか"] },
     match: { before: [all(verb, dictionaryForm)], blank: [particle("なり", "接続助詞")] },
     en: /\b(as soon as|the moment|no sooner|the instant|immediately|when|on \w+ing)\b/i,
     choices: ["まで", "ほど", "ため"],
@@ -107,6 +110,7 @@ export const points: GrammarSource[] = [
       "What follows is what naturally goes with that level. It's a general judgement, so it doesn't lead to a request, an order or your own intention.",
     ],
     notes: ["Plain 〜になると only says that a time or state arrives. The も adds \"something as much as this\"."],
+    accept: { ともなれば: ["ともなると", "となれば", "となると"] },
     match: { before: [noun], blank: [particle("と"), particle("も"), word("なる", "なれ"), word("と", "ば")] },
     choices: ["はおろか", "どころか", "をよそに"],
     prefer: [79753],
@@ -162,6 +166,7 @@ export const points: GrammarSource[] = [
       "It needs that chain of later events. For a meeting that simply starts at nine, から is enough.",
     ],
     notes: ["Common with tours, campaigns, store openings and careers. It suits things that people set going, not natural events such as a run of earthquakes. を皮切りとして means the same and is a little stiffer."],
+    accept: { を皮切りとして: ["を皮切[かわき]りに", "を皮切[かわき]りにして"] },
     match: [
       { blank: [wo, word("皮切り", "かわきり"), word("として")] },
       { blank: [wo, word("皮切り", "かわきり"), word("に")] },
@@ -309,6 +314,7 @@ export const points: GrammarSource[] = [
       "The tone is strong and usually critical, with words like 失礼, 不愉快, 迷惑, 危険 and 無責任. It sounds formal or indignant, so it isn't a stand-in for とても.",
     ],
     notes: ["限りだ is about how you feel inside; 極まりない judges the thing itself. 極まる also appears in set phrases such as 感極まって, \"overcome with emotion\", where it's an ordinary verb."],
+    accept: { 極まりない: ["極[きわ]まる"] },
     match: [
       { before: [any(noun, base("こと"))], blank: [word("極まりない", "きわまりない", "極まる", "きわまる")] },
       { before: [any(noun, base("こと"))], blank: [word("極まり", "きわまり"), base("ない")] },
@@ -343,6 +349,7 @@ export const points: GrammarSource[] = [
       "The result is usually something unwelcome, often with a potential verb in the negative (〜できない, 〜られない). It isn't a neutral \"once\": for that, use 一度〜たら or 〜たら.",
     ],
     notes: ["たが最後 is a little more old-fashioned and emphatic; たら最後 is more common in speech. いったん or 一度 often comes earlier in the sentence."],
+    accept: { たら最後: ["たが最後[さいご]"] },
     match: [
       { blank: [word("たら", "だら"), word("最後", "さいご")] },
       // が stays visible, or たら最後 would be just as right.

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { aux, choicesFor, END, findMatches, loadTokenizer, particle, sentenceFinder, segmentsOf, tokenSegments, withReadings, word, type Tokenize } from "./grammarEngine";
+import { acceptedFor, aux, choicesFor, END, exampleFrom, findMatches, loadTokenizer, parseAnswer, particle, sentenceFinder, segmentsOf, tokenSegments, withReadings, word, type Tokenize } from "./grammarEngine";
 
 let tokenize: Tokenize;
 beforeAll(async () => {
@@ -24,6 +24,33 @@ describe("matching", () => {
     const toks = tokenize("コーヒーを飲んでください。");
     const answer = toks.filter((t) => t.s === "で" || t.s === "ください");
     expect(choicesFor({ match: { blank: [] }, choices: ["{te}ください", "{te}います"] }, answer)).toEqual(["でいます"]);
+  });
+});
+
+describe("other accepted answers", () => {
+  it("reads kanji from the brackets, and insists on them", () => {
+    expect(parseAnswer("契機[けいき]に")).toEqual({ written: "契機に", kana: "けいきに" });
+    expect(parseAnswer("に関[かん]して")).toEqual({ written: "に関して", kana: "にかんして" });
+    expect(parseAnswer("ほかない")).toEqual({ written: "ほかない", kana: "ほかない" });
+    expect(() => parseAnswer("契機に")).toThrow("needs a reading");
+  });
+
+  it("goes by the answer, unless the sentence has its own list", () => {
+    const point = { accept: { しかない: ["ほかない"], 7: ["ほかはない"], 8: [] } };
+    const written = (id: number, answer: string) => acceptedFor(point, id, answer).map((a) => a.written);
+    expect(written(1, "しかない")).toEqual(["ほかない"]);
+    expect(written(1, "しかなかった")).toEqual([]);
+    expect(written(7, "しかない")).toEqual(["ほかはない"]);
+    expect(written(8, "しかない")).toEqual([]);
+    expect(acceptedFor({}, 1, "しかない")).toEqual([]);
+  });
+
+  it("publishes them with the sentence, and nothing when there are none", () => {
+    const toks = tokenize("待つしかない。");
+    const start = toks.findIndex((t) => t.s === "しか");
+    const candidate = { id: 1, text: "待つしかない。", author: "a", native: true, toks, en: { id: 2, text: "", author: "b" } };
+    expect(exampleFrom(candidate, start, 2, [], { accept: { しかない: ["ほかない"] } }).accept).toEqual([{ written: "ほかない", kana: "ほかない" }]);
+    expect(exampleFrom(candidate, start, 2, [])).not.toHaveProperty("accept");
   });
 });
 

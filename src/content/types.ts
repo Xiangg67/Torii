@@ -101,6 +101,12 @@ export interface KanjiEntry {
 
 // ---------- Grammar ----------
 
+/** Words for a blank, as written and in hiragana. */
+export interface GrammarAnswer {
+  written: string;
+  kana: string;
+}
+
 /** A Tatoeba sentence (CC BY 2.0 FR) with one Grammar Point blanked out. */
 export interface ExampleSentence {
   /** Tatoeba sentence ID of the Japanese sentence. */
@@ -111,6 +117,8 @@ export interface ExampleSentence {
   after: FuriganaSegment[];
   /** The blanked words in hiragana: what a typed answer must match. */
   answerKana: string;
+  /** Other words that are just as right in this sentence (ほかない for しかない). Left out when there are none. */
+  accept?: GrammarAnswer[];
   /** Wrong options for multiple choice, written like the answer. */
   choices: string[];
   en: string;

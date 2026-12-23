@@ -9,7 +9,7 @@
  */
 import { toHiragana as wkToHiragana } from "wanakana";
 import { toHiragana } from "@/content/japanese";
-import type { KanjiEntry, ReadingKind } from "@/content/types";
+import type { GrammarAnswer, KanjiEntry, ReadingKind } from "@/content/types";
 
 export function normalizeRomaji(input: string): string {
   return input
@@ -148,15 +148,23 @@ function soundOf(kana: string): string {
   return kana.replace(/[\s、。！？!?,.・ー〜~]/g, "").replace(/は/g, "わ").replace(/へ/g, "え").replace(/を/g, "お");
 }
 
-/**
- * A typed answer for a Grammar Card's blank: romaji or kana for the missing
- * words, or the words as written (with an IME). `written` is the answer as it
- * appears in the sentence; `kana` its reading.
- */
-export function checkGrammar(input: string, answer: { written: string; kana: string }): boolean {
-  const typed = input.normalize("NFKC").replace(/\s/g, "");
-  if (!typed) return false;
+function isGrammarAnswer(typed: string, answer: GrammarAnswer): boolean {
   if (typed === answer.written.normalize("NFKC")) return true;
   const kana = normalizeReading(typed);
   return kana !== "" && soundOf(kana) === soundOf(toHiragana(answer.kana));
+}
+
+/** `exact`: the words the sentence uses, not another accepted answer. */
+export type GrammarResult = { result: "correct"; exact: boolean } | { result: "wrong" };
+
+/**
+ * A typed answer for a Grammar Card's blank: romaji or kana for the missing
+ * words, or the words as written (with an IME). `accept` lists other words
+ * that are just as right in the sentence.
+ */
+export function checkGrammar(input: string, answer: GrammarAnswer, accept: GrammarAnswer[] = []): GrammarResult {
+  const typed = input.normalize("NFKC").replace(/\s/g, "");
+  if (!typed) return { result: "wrong" };
+  if (isGrammarAnswer(typed, answer)) return { result: "correct", exact: true };
+  return accept.some((a) => isGrammarAnswer(typed, a)) ? { result: "correct", exact: false } : { result: "wrong" };
 }

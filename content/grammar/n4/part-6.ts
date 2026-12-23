@@ -122,6 +122,7 @@ export const points: GrammarSource[] = [
       "Japanese needs the negative verb even though English \"nothing\" and \"nobody\" already contain one. が and を disappear with 何も and 誰も, but に, へ and で stay, just before も: どこへも行きません, I'm not going anywhere.",
     ],
     notes: ["いつも (always) isn't part of this pattern: it goes with a positive verb too."],
+    accept: { どこへも: ["どこにも", "どこも"] },
     match: [
       { blank: [word("何", "なに", "誰", "だれ", "どこ"), particle("も", "係助詞")] },
       { blank: [word("どこ"), any(particle("に"), particle("へ")), particle("も", "係助詞")] },
@@ -213,6 +214,7 @@ export const points: GrammarSource[] = [
       "だけ is neutral and exact: 肉だけ食べた, ate only the meat. ばかり exaggerates and complains; other things may happen too, but it feels like too much of this one.",
       "After the た-form, ばかり has a different meaning, \"have just done\": 食べたばかり.",
     ],
+    accept: { ばかり: ["ばっかり"] },
     match: [
       { before: [noun], blank: [particle("ばかり", "副助詞")], after: [verb] },
       { before: [te], blank: [particle("ばかり", "副助詞")], after: [base("いる")] },
@@ -447,6 +449,7 @@ export const points: GrammarSource[] = [
       "いたす in place of する is humbler still: お持ちいたします.",
       "For an action by the listener, use お〜になる instead.",
     ],
+    accept: { し: ["致[いた]し"] },
     match: [
       { before: [politeStem], blank: [all(verb, base("する"))] },
       { before: [o, bareStem], blank: [all(verb, base("する"))] },
