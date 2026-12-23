@@ -133,7 +133,7 @@ export const unsplashPhotos: Record<ThemeId, ThemeImage> = {
   },
 };
 
-/** The illustrations supplied for Torii: assets/themes/<id>/illustration.jpg, 4:5 like the poster frame. */
+/** The illustrations supplied for Torii: assets/themes/<id>/illustration.jpg, portrait, cropped to the 4:5 poster frame. */
 const illustration = (alt: string): ThemeImage => ({
   file: "illustration.jpg",
   kind: "illustration",
@@ -161,7 +161,9 @@ export const themes: Record<ThemeId, Theme> = {
     titleJa: "かな",
     tagline: { ja: "はじめの一歩", en: "The first step" },
     sight: { en: "The tunnel of torii gates at Fushimi Inari Taisha, Kyoto", ja: "伏見稲荷大社の千本鳥居" },
-    image: null,
+    image: illustration(
+      "A lantern-lit stone path at night running through a long tunnel of vermilion torii gates towards a warm light",
+    ),
     colors: { accent: "#a84a0f", onAccent: "#ffffff", accentDark: "#f5a066" },
   },
   vocab: {
