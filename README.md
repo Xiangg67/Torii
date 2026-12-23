@@ -62,10 +62,16 @@ Sentences chosen by hand (`prefer`) come first, then those by self-reported nati
 rules one out. Each one keeps its Tatoeba ID and contributors' usernames, and every page that shows
 it links back to Tatoeba with that credit.
 
+**Other accepted answers.** A typed Card may have more than one right answer (しかない or ほかない). A
+point lists them in `accept`, by the answer they replace, or by Tatoeba sentence ID when one
+sentence takes different ones: `accept: { きっかけに: ["契機[けいき]に"], 146758: [] }`. Kanji need their
+reading in brackets. The Learner is marked right and shown the words the sentence uses. List only
+words that fit the sentence as well as its own, and never one of its wrong options.
+
 To check a point's sentences after a change, run `npm run content` and read
 `public/content/grammar/<level>.json`; `content/build-report.md` notes any point with fewer than 3,
 and the build stops at a point with none. `npm test` checks that every sentence has three wrong
-options and that none of them would be marked correct.
+options, that none of them would be marked correct, and that every `accept` entry is in use.
 
 ## Home, privacy and installing
 

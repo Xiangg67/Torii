@@ -50,6 +50,7 @@ export const points: GrammarSource[] = [
       "Don't mix it up with わけではない. 高いわけがない is \"it can't possibly be expensive\"; 高いわけではない is only \"it's not that it's expensive\".",
       "はずがない means nearly the same. In speech the が often drops: 知ってるわけないでしょう.",
     ],
+    accept: { わけがない: ["わけはない", "はずがない", "はずはない"] },
     match: withNai([], [wake, particle("が")]),
     choices: inflected({
       plain: ["わけだ", "かもしれない", "に違いない"],
@@ -76,6 +77,7 @@ export const points: GrammarSource[] = [
       "わけじゃない is the spoken form; わけではありません is polite.",
       "It's a partial or gentle denial. わけがない is a flat \"impossible\", and わけにはいかない is about what you can't allow yourself to do.",
     ],
+    accept: { わけではない: ["わけじゃない"], わけではありません: ["わけじゃありません", "わけではないです", "わけじゃないです"] },
     match: withNai([], [wake, ...deWa]),
     choices: inflected({
       plain: ["わけだ", "はずだ", "に違いない"],
@@ -148,6 +150,7 @@ export const points: GrammarSource[] = [
     notes: [
       "It questions a general rule or an expectation. わけではない can do that too, but it can also explain your own feelings or reasons (怒っているわけではない, it's not that I'm angry), where とは限らない doesn't fit.",
     ],
+    accept: { とは限らない: ["とも限[かぎ]らない"], とは限りません: ["とも限[かぎ]りません"] },
     match: [
       { blank: [particle("と"), word("は"), word("限ら", "かぎら"), nai] },
       { blank: [particle("と"), word("は"), word("限り", "かぎり"), aux("ます", "ませ"), aux("ん")] },
@@ -189,6 +192,7 @@ export const points: GrammarSource[] = [
       "The verb stays positive, and the \"not\" comes after べき. You can't say 言わないべきだ; say 言うべきではない. For something already done, use べきではなかった: 言うべきではなかった, I shouldn't have said it.",
     ],
     notes: ["べきじゃない is the spoken form. 〜ないほうがいい is softer, a suggestion rather than a judgement."],
+    accept: { べきではない: ["べきじゃない"], べきではありません: ["べきじゃありません", "べきではないです", "べきじゃないです"], べきではなかった: ["べきじゃなかった"] },
     match: withNai([verb], [aux("べし", "べき"), ...deWa]),
     choices: inflected({
       plain: ["べきだ", "ほうがいい", "しかない"],
@@ -233,6 +237,7 @@ export const points: GrammarSource[] = [
       "The same words can also mean \"it never happens\": 雪が降ることはない, it never snows. Context decides. With the past, 行ったことはない means \"I have never been\".",
       "なくてもいい just says something isn't required. ことはない adds the speaker's opinion that you'd be wrong to bother.",
     ],
+    accept: { ことはない: ["必要[ひつよう]はない"], ことはありません: ["必要[ひつよう]はありません"] },
     match: withNai([all(verb, dictionaryForm)], [koto, word("は")]),
     choices: inflected({
       plain: ["べきだ", "しかない", "ことがある"],
@@ -259,6 +264,7 @@ export const points: GrammarSource[] = [
       "In speech it becomes もんだ. The た version is for repeated habits, not for one-time events.",
       "ことだ gives one person advice; ものだ talks about people or things in general. Both differ from an ordinary もの meaning \"thing\", as in これは母が作ったものだ (this is something my mother made).",
     ],
+    accept: { ものだ: ["もんだ"], ものです: ["もんです"] },
     match: { before: [any(ta, dictionaryForm, nai, pos("形容詞", "自立"))], blank: [word("もの"), any(aux("だ", "だ"), aux("です", "です"))] },
     choices: inflected({ plain: ["つもりだ", "ところだ", "ばかりだ"], polite: ["つもりです", "ところです", "ばかりです"] }),
     en: /\bused to (?!be able)|\bwould (often|sometimes)\b/i,
@@ -277,6 +283,7 @@ export const points: GrammarSource[] = [
       "After a noun, しかない keeps its basic meaning \"there is only\": 千円しかない, I only have a thousand yen.",
       "なければならない is about duty. しかない is about having run out of other options. ほかない means the same as しかない but is more formal.",
     ],
+    accept: { しかない: ["ほかない", "ほかはない", "よりほかない"], しかなかった: ["ほかなかった", "ほかはなかった", "よりほかなかった"] },
     match: withNai([all(verb, dictionaryForm)], [word("しか")]),
     choices: noChoiceOptions,
     prefer: [180138, 166362, 8617382, 11752934, 149154, 10638045, 11359458, 5748466],
@@ -293,6 +300,14 @@ export const points: GrammarSource[] = [
       "Adding より (than) spells out the comparison: 待つよりほかない, there is no option other than waiting. You'll also meet ほかはない and ほか仕方がない with the same meaning.",
     ],
     notes: ["It means the same as しかない, but it's stiffer and more common in writing. In everyday talk, use しかない. It can be written with kanji: 他ない."],
+    accept: {
+      ほかない: ["しかない", "ほかはない"],
+      ほかなかった: ["しかなかった", "ほかはなかった"],
+      他ない: ["しかない", "ほかはない"],
+      166453: ["ほかはなかった"],
+      176417: ["ほかはなかった"],
+      97284: ["ほかはない"],
+    },
     match: withNai([any(all(verb, dictionaryForm), particle("より"))], [word("ほか", "他")]),
     choices: noChoiceOptions,
     prefer: [5020950, 10774572, 87350, 166453, 224935, 176417, 97284, 11733931],
@@ -311,6 +326,7 @@ export const points: GrammarSource[] = [
       "も can replace が for emphasis: 直しようもない, there's no way at all to fix it. A set phrase from the same pattern is どうしようもない, it can't be helped.",
       "Don't confuse it with わけがない, which denies that something is true. ようがない denies that there is a way to do it.",
     ],
+    accept: { ようがない: ["ようもない"], 言いようがない: ["言[い]いようもない"], しようがない: ["しようもない"], しようがありません: ["しようもありません"] },
     match: [
       ...withNai([], [all(pos("名詞"), (t) => /よう$/.test(t.s) && t.d1 !== "非自立"), particle("が")]),
       { before: [particle("の")], blank: [word("しようが"), nai] },
@@ -406,6 +422,7 @@ export const points: GrammarSource[] = [
       "It means almost the same as てもいい, but sounds a little more formal and stresses \"it's no problem for me\". It's often written 構わない.",
       "When you answer such a question, はい、どうぞ gives permission. English \"No, I don't mind\" doesn't translate word for word.",
     ],
+    accept: { ても構いません: ["てもいいです", "ても大丈夫[だいじょうぶ]です"], てもかまいません: ["てもいいです", "ても大丈夫[だいじょうぶ]です"], てもかまわない: ["てもいい"] },
     match: [
       { before: [any(verb, pos("助動詞"))], blank: [te, word("も"), word("かまわ", "構わ"), nai] },
       { before: [any(verb, pos("助動詞"))], blank: [te, word("も"), word("かまい", "構い"), aux("ます", "ませ"), aux("ん")] },
@@ -498,6 +515,7 @@ export const points: GrammarSource[] = [
       "くらい can also show degree, but it suits mild or everyday examples as well. ほど tends to describe a high degree.",
       "ほど has other patterns: AはBほど〜ない (A is not as … as B) and 〜ば〜ほど (the more … the more).",
     ],
+    accept: { ほど: ["くらい", "ぐらい"] },
     match: [
       { before: [nai], blank: [word("ほど", "程")] },
       { before: [any(all(verb, dictionaryForm), pos("形容詞", "自立"))], blank: [word("ほど", "程")] },

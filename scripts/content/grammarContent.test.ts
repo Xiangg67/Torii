@@ -6,6 +6,7 @@ import { grammarSources } from "../../content/grammar";
 import { parseIdList } from "../../src/content/cardIds";
 import { jlptLevels, type CardIndex, type GrammarPoint } from "../../src/content/types";
 import { checkGrammar } from "../../src/srs/answers";
+import { acceptedFor } from "./grammarEngine";
 import { levelLimits } from "./grammarLevels";
 import { root } from "./sources";
 
@@ -51,9 +52,26 @@ describe.each(jlptLevels)("%s grammar", (level) => {
         if (!e.id || !e.enId || !e.en) problems.push(`${at}: no Tatoeba credit`);
         if ([...textOf([...e.before, ...e.answer, ...e.after])].length > levelLimits[level].maxLength) problems.push(`${at}: too long`);
         if (new Set(e.choices).size !== 3) problems.push(`${at}: ${e.choices.length} wrong options`);
-        for (const c of e.choices) if (checkGrammar(c, answer)) problems.push(`${at}: wrong option ${c} is marked correct`);
+        for (const c of e.choices) if (checkGrammar(c, answer, e.accept).result !== "wrong") problems.push(`${at}: wrong option ${c} is marked correct`);
       }
     }
+    expect(problems).toEqual([]);
+  });
+
+  it("publishes each point's other accepted answers, all of them in use", () => {
+    const problems: string[] = [];
+    points.forEach((p, i) => {
+      const { slug, accept } = sources[i];
+      const used = new Set<string>();
+      for (const e of p.examples) {
+        const written = textOf(e.answer);
+        used.add(String(e.id)).add(written);
+        expect(e.accept ?? [], `${slug} #${e.id}`).toEqual(acceptedFor(sources[i], e.id, written));
+        for (const a of e.accept ?? [])
+          if (checkGrammar(a.written, { written, kana: e.answerKana }).result !== "wrong") problems.push(`${slug} #${e.id}: ${a.written} is already the answer`);
+      }
+      for (const key of Object.keys(accept ?? {})) if (!used.has(key)) problems.push(`${slug}: no sentence uses the accepted answers for ${key}`);
+    });
     expect(problems).toEqual([]);
   });
 });

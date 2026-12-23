@@ -94,6 +94,7 @@ export const points: GrammarSource[] = [
       "Both halves are events or changes, so it doesn't mean \"together with\" a person. For that, use と一緒に.",
       "につれて also links two changes, but only gradual ones that move together. に伴って can also introduce a single event, such as a move or a closure.",
     ],
+    accept: { に伴い: ["に伴[ともな]って"], にともない: ["に伴[ともな]って"] },
     match: [
       { blank: [ni, word("伴っ", "ともなっ"), te] },
       { blank: [ni, word("伴い", "ともない")], after: [not(te)] },
@@ -156,6 +157,7 @@ export const points: GrammarSource[] = [
       "The pressure comes from inside: laughing, crying, worrying, admiring. With ざるを得ない it usually comes from outside circumstances.",
       "Used about someone else, it normally needs an ending such as ようだ or らしい, since you can't feel their urge directly. Stories in the past tense are freer about this.",
     ],
+    accept: { ずにはいられない: ["ないではいられない"], ずにはいられなかった: ["ないではいられなかった"], 115953: [] },
     match: [
       { blank: [word("ず"), particle("に"), particle("は"), word("い"), word("られ"), nai] },
       { blank: [word("ず"), particle("に"), particle("は"), word("い"), word("られ"), ...nakatta] },
@@ -229,6 +231,7 @@ export const points: GrammarSource[] = [
       "The dictionary form is usually read うる in this pattern, though あり得る is often ありえる in speech. The other forms always use え: ありえない, ありえます.",
       "The positive is rather formal, but ありえない is everyday Japanese for \"No way!\" or \"Unbelievable!\"",
     ],
+    accept: { うる: ["える"] },
     match: [
       { before: [stem], blank: [all(verb, word("うる"))] },
       { before: [stem], blank: [all(verb, e), nai] },
@@ -291,6 +294,7 @@ export const points: GrammarSource[] = [
       "に違いない is also \"must be\", but it's calmer and based on reasoning. に決まっている is blunter and more conversational.",
       "Don't add だ after a noun or な-adjective: 嘘に決まっている, it's obviously a lie.",
     ],
+    accept: { に決まっている: ["に決[き]まってる"], に決まってる: ["に決[き]まっている"] },
     match: [
       { blank: [particle("に"), all(base("決まる", "きまる"), word("決まっ", "きまっ")), te, word("いる")], after: [END] },
       { blank: [particle("に"), all(base("決まる", "きまる"), word("決まっ", "きまっ")), word("てる")] },
@@ -312,6 +316,7 @@ export const points: GrammarSource[] = [
       "The verdict is about how things are in general, so it normally stays in the present tense.",
       "Don't confuse it with というもの in a definition or a summary, such as 彼の案は駅を建て直すというものだ, his plan is to rebuild the station. There, というもの only spells out the content.",
     ],
+    accept: { というもの: ["ってもん"], ってもん: ["というもの"] },
     match: [
       { blank: [word("という"), word("もの", "もん")], after: [word("だ", "だろ", "でしょ")] },
       { blank: [word("って"), word("もの", "もん")], after: [word("だ", "だろ", "でしょ")] },
@@ -334,6 +339,7 @@ export const points: GrammarSource[] = [
       "というものでもない is a softer version with the same meaning.",
       "わけではない denies a conclusion in one particular case. というものではない denies it as a general principle.",
     ],
+    accept: { というものではない: ["というものじゃない", "ってもんじゃない"], ってもんじゃない: ["というものじゃない", "というものではない"] },
     match: [
       { blank: [word("という"), word("もの"), word("で"), particle("は"), nai] },
       { blank: [word("という", "って"), word("もんじゃ"), nai] },
@@ -385,6 +391,7 @@ export const points: GrammarSource[] = [
       "It can also flatly deny a \"not\". どんなに年をとっても学べないことはない insists that nobody is too old to learn.",
       "Without the first ない it's a different pattern: 行くことはない means \"there's no need to go\".",
     ],
+    accept: { ないことはない: ["ないこともない"], ないこともない: ["ないことはない"] },
     match: { blank: [nai, word("こと", "事"), word("は", "も"), nai] },
     prefer: [8978581, 199501, 1130417, 199499],
     choices: ["ないに違いない", "ないはずだ", "ないままだ"],
@@ -421,6 +428,7 @@ export const points: GrammarSource[] = [
       "ものか is blunt and often sounds masculine. ものですか and もんですか are politer versions of the same denial.",
       "Not every ものか is this pattern. In どんなものか, \"what kind of thing it is\", もの is simply \"thing\".",
     ],
+    accept: { ものか: ["もんか"] },
     match: { before: [any(all(dictionaryForm, not(word("だ", "ない"))), aux("だ", "な"))], blank: [word("もの"), particle("か")], after: [END] },
     en: /\b(never|not|won't|don't|can't|aren't|no way|who|how could)\b/i,
     // Only ものか, not もんか: nothing in the English tells them apart.

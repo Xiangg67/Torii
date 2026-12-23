@@ -124,6 +124,11 @@ export const points: GrammarSource[] = [
       "てたまらない is close in meaning, but it's more conversational and fits physical wants (飲みたくてたまらない). てならない is stiffer, and it's the one to use with 思える.",
       "Don't mix it up with てはならない, \"must not\".",
     ],
+    accept: {
+      てならない: ["て仕方[しかた]がない", "て仕方[しかた]ない", "てしょうがない"],
+      でならない: ["で仕方[しかた]がない", "で仕方[しかた]ない", "でしょうがない"],
+      てならなかった: ["て仕方[しかた]がなかった", "て仕方[しかた]なかった", "てしょうがなかった"],
+    },
     match: [
       { before: [not(word("なく"))], blank: [any(te, aux("だ", "で")), word("なら"), nai] },
       { before: [not(word("なく"))], blank: [any(te, aux("だ", "で")), word("なら"), ...nakatta] },
@@ -191,6 +196,7 @@ export const points: GrammarSource[] = [
       "Adjectives form their negative differently: 高そうではない, or 高くなさそうだ.",
       "Compare っこない, which is a blunt \"no way\". そうにない leaves some room for doubt and is fine in polite speech.",
     ],
+    accept: { そうにない: ["そうもない"], そうにありません: ["そうもありません"], そうになかった: ["そうもなかった"] },
     match: [
       { before: [any(verb, aux("れる"), aux("られる"))], blank: [all(pos("名詞", "接尾"), word("そう")), word("に"), nai] },
       { before: [verb], blank: [all(pos("名詞", "接尾"), word("そう")), word("に"), ...nakatta] },
@@ -286,6 +292,7 @@ export const points: GrammarSource[] = [
       "It means much the same as そう (寂しそう) but it's literary and used mostly for feelings that show on a face or in a manner. A few words also describe things, such as 怪しげな店, a dubious-looking shop, but you can't use it freely that way: おいしそうなケーキ can't become おいしげなケーキ.",
     ],
     notes: ["Used about your own feelings it sounds odd, because it's an outside view of someone."],
+    accept: { げに: ["そうに"], げな: ["そうな"] },
     match: [
       { before: [(t) => t.pos === "形容詞" || t.pos === "名詞" || t.s === "あり"], blank: [all(pos("名詞", "接尾"), word("げ")), word("に", "な", "で")], after: [not(word("は", "も"))] },
       { before: [pos("形容詞")], blank: [word("げに")] },
@@ -307,6 +314,7 @@ export const points: GrammarSource[] = [
       "The second part usually has も, までも or さえ, which adds the further item. You'll meet it in newspapers, essays and speeches; in conversation use だけじゃなくて.",
     ],
     notes: ["It can also start a sentence as a connecting word: のみならず、…, \"and not only that, …\"."],
+    accept: { のみならず: ["だけでなく", "だけではなく", "ばかりでなく", "ばかりか"] },
     match: { blank: [particle("のみ", "副助詞"), word("なら"), word("ず")] },
     choices: ["に限って", "を問わず", "のおかげで"],
     prefer: [109706, 119581, 150658, 94655],
@@ -325,6 +333,7 @@ export const points: GrammarSource[] = [
       "The second half states a fact. Don't put a request or a suggestion there; use だけでなく for that.",
       "ばかりに looks similar but means \"simply because\".",
     ],
+    accept: { ばかりか: ["ばかりでなく", "だけでなく", "だけではなく", "のみならず"] },
     match: { blank: [particle("ばかり", "副助詞"), all(pos("助詞"), word("か"))] },
     en: /\b(not only|not merely|besides|as well as|not only that)\b/i,
     choices: ["ばかりに", "だけに", "ばかりで"],
@@ -362,6 +371,7 @@ export const points: GrammarSource[] = [
       "だけでなく can add any extra item. に限らず widens the range from one member to the whole category.",
       "とは限らない is a different pattern: \"not necessarily\".",
     ],
+    accept: { に限らず: ["だけでなく", "のみならず"] },
     match: [
       { blank: [particle("に", "格助詞"), word("限ら"), word("ず")] },
       { blank: [particle("に", "格助詞"), word("限っ"), ta], after: [word("こと")] },
@@ -432,6 +442,7 @@ export const points: GrammarSource[] = [
       "から見ると still has its literal use, \"when seen from\": 遠くから見ると, seen from a distance. からすると doesn't.",
       "にとって is about what matters or applies to someone (私にとって大切だ). から見ると is about how something looks to them.",
     ],
+    accept: { から見る: ["からする"], から見れ: ["からすれ"] },
     match: [
       { before: [(t) => t.pos === "名詞"], blank: [particle("から", "格助詞"), all(verb, word("見る"))], after: [particle("と", "接続助詞")] },
       { before: [(t) => t.pos === "名詞"], blank: [particle("から", "格助詞"), all(verb, word("見れ"))], after: [word("ば")] },
@@ -456,6 +467,7 @@ export const points: GrammarSource[] = [
       "から見ると can take any viewpoint or standard, such as 基準 or 科学. にしたら needs someone who can feel.",
       "にしては is unrelated in meaning: 子供にしては means \"for a child\", compared with what you'd expect.",
     ],
+    accept: { にしてみれば: ["にすれば", "にしたら", "にしてみたら"] },
     match: [
       { before: [(t) => t.pos === "名詞"], blank: [particle("に", "格助詞"), word("し"), te, word("みれ"), word("ば")] },
     ],

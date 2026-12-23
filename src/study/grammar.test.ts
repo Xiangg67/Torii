@@ -23,25 +23,38 @@ const example = (answer: string, kana: string, choices = ["を", "に", "で"]):
 const state = (s: Partial<SrsState>): SrsState =>
   ({ state: State.Review, reps: 3, stability: 1, dueAt: "2026-01-01T00:00:00Z", ...s }) as SrsState;
 
+const isRight = (...args: Parameters<typeof checkGrammar>) => checkGrammar(...args).result === "correct";
+
 describe("grammar answers", () => {
   it("accepts romaji, kana, the written form, and particles spelled as they sound", () => {
     const wa = { written: "は", kana: "は" };
-    expect(checkGrammar("wa", wa)).toBe(true);
-    expect(checkGrammar("ha", wa)).toBe(true);
-    expect(checkGrammar("は", wa)).toBe(true);
-    expect(checkGrammar("ga", wa)).toBe(false);
-    expect(checkGrammar("", wa)).toBe(false);
-    expect(checkGrammar("o", { written: "を", kana: "を" })).toBe(true);
-    expect(checkGrammar("wo", { written: "を", kana: "を" })).toBe(true);
+    expect(isRight("wa", wa)).toBe(true);
+    expect(isRight("ha", wa)).toBe(true);
+    expect(isRight("は", wa)).toBe(true);
+    expect(isRight("ga", wa)).toBe(false);
+    expect(isRight("", wa)).toBe(false);
+    expect(isRight("o", { written: "を", kana: "を" })).toBe(true);
+    expect(isRight("wo", { written: "を", kana: "を" })).toBe(true);
   });
 
   it("checks longer answers and kanji typed with an IME", () => {
     const mae = { written: "前に", kana: "まえに" };
-    expect(checkGrammar("mae ni", mae)).toBe(true);
-    expect(checkGrammar("前に", mae)).toBe(true);
-    expect(checkGrammar("atode", mae)).toBe(false);
-    expect(checkGrammar("teimasu", { written: "ています", kana: "ています" })).toBe(true);
-    expect(checkGrammar("dewaarimasen", { written: "ではありません", kana: "ではありません" })).toBe(true);
+    expect(isRight("mae ni", mae)).toBe(true);
+    expect(isRight("前に", mae)).toBe(true);
+    expect(isRight("atode", mae)).toBe(false);
+    expect(isRight("teimasu", { written: "ています", kana: "ています" })).toBe(true);
+    expect(isRight("dewaarimasen", { written: "ではありません", kana: "ではありません" })).toBe(true);
+  });
+
+  it("accepts other words that fit the sentence, and says they aren't the sentence's own", () => {
+    const only = { written: "きっかけに", kana: "きっかけに" };
+    const accept = [{ written: "契機に", kana: "けいきに" }];
+    expect(checkGrammar("kikkakeni", only, accept)).toEqual({ result: "correct", exact: true });
+    expect(checkGrammar("keikini", only, accept)).toEqual({ result: "correct", exact: false });
+    expect(checkGrammar("契機に", only, accept)).toEqual({ result: "correct", exact: false });
+    expect(checkGrammar("keikini", only)).toEqual({ result: "wrong" });
+    expect(checkGrammar("tameni", only, accept)).toEqual({ result: "wrong" });
+    expect(checkGrammar("", only, accept)).toEqual({ result: "wrong" });
   });
 });
 

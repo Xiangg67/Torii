@@ -7,8 +7,8 @@ import { counterReading } from "./counterReadings";
 import path from "node:path";
 import kuromoji from "kuromoji";
 import type { FuriganaSegment } from "../../src/content/furigana";
-import { isKanji, toHiragana } from "../../src/content/japanese";
-import type { ExampleSentence } from "../../src/content/types";
+import { hasKanji, isKanji, toHiragana } from "../../src/content/japanese";
+import type { ExampleSentence, GrammarAnswer } from "../../src/content/types";
 import { root } from "./sources";
 
 export interface Tok {
@@ -248,6 +248,13 @@ export interface PointSource {
   firstMatch?: boolean;
   /** Wrong options (the first three that differ from the answer). "{te}" becomes て or で to agree with the answer. */
   choices: string[] | ((answer: Tok[], sentence: Tok[]) => string[]);
+  /**
+   * Other answers a Learner may type that are just as right, by the answer they
+   * replace: { しかない: ["ほかない"] }. A Tatoeba sentence ID in place of the
+   * answer gives that sentence its own list ([]: only its own words fit). Give
+   * kanji their reading: "契機[けいき]に". Never list a wrong option.
+   */
+  accept?: Record<string | number, string[]>;
   /** The English translation must match, e.g. /\b(too|also)\b/i for も. */
   en?: RegExp;
   /**
@@ -261,15 +268,34 @@ export interface PointSource {
   skip?: number[];
 }
 
-export function exampleFrom(c: Candidate, start: number, length: number, choices: string[], readings?: Record<string, string>): ExampleSentence {
-  const toks = withReadings(c.toks, readings);
+/** "契機[けいき]に" → 契機に, read けいきに. */
+export function parseAnswer(text: string): GrammarAnswer {
+  const kana = toHiragana(text.replace(/([\p{Script=Han}々]+)\[([^\]]+)\]/gu, "$2"));
+  if (/[[\]]/.test(kana) || hasKanji(kana)) throw new Error(`Accepted answer ${text} needs a reading for its kanji, e.g. 契機[けいき]に`);
+  return { written: text.replace(/\[[^\]]*\]/g, ""), kana };
+}
+
+/** The other answers a point accepts in one sentence. */
+export const acceptedFor = (point: Pick<PointSource, "accept">, id: number, answer: string): GrammarAnswer[] =>
+  (point.accept?.[id] ?? point.accept?.[answer] ?? []).map(parseAnswer);
+
+export function exampleFrom(
+  c: Candidate,
+  start: number,
+  length: number,
+  choices: string[],
+  { readings, accept }: Pick<PointSource, "readings" | "accept"> = {},
+): ExampleSentence {
+  const toks = withReadings(c.toks, readings?.[c.id]);
   const answerToks = toks.slice(start, start + length);
+  const accepted = acceptedFor({ accept }, c.id, answerToks.map((t) => t.s).join(""));
   return {
     id: c.id,
     before: segmentsOf(toks.slice(0, start)),
     answer: segmentsOf(answerToks),
     after: segmentsOf(toks.slice(start + length)),
     answerKana: segmentsOf(answerToks).map((seg) => seg.reading ?? toHiragana(seg.text)).join(""),
+    ...(accepted.length ? { accept: accepted } : {}),
     choices,
     en: c.en.text,
     enId: c.en.id,
@@ -342,7 +368,7 @@ export function pickExamples(
   for (const { c, start, length } of scored) {
     if (seen.has(c.text)) continue;
     seen.add(c.text);
-    out.push(exampleFrom(c, start, length, choicesFor(point, c.toks.slice(start, start + length), c.toks), point.readings?.[c.id]));
+    out.push(exampleFrom(c, start, length, choicesFor(point, c.toks.slice(start, start + length), c.toks), point));
     if (out.length >= count) break;
   }
   return out;

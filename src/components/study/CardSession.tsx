@@ -156,7 +156,10 @@ export function CardSession({
     let note: string | null = null;
     if (card.grammar) {
       const { example } = card.grammar;
-      correct = checkGrammar(answer, { written: answerText(example), kana: example.answerKana });
+      const written = answerText(example);
+      const r = checkGrammar(answer, { written, kana: example.answerKana }, example.accept);
+      correct = r.result === "correct";
+      if (r.result === "correct" && !r.exact) note = `“${answer.trim()}” is right too. This sentence uses “${written}”.`;
     } else if (isGrammar(item)) {
       return;
     } else if (card.facet === "meaning") {
@@ -262,7 +265,11 @@ export function CardSession({
                 <span className="text-ink-soft">· {item.title}</span>
               </p>
               <p className={`mt-2 font-medium ${correct ? "text-good" : "text-bad"}`} role="status">
-                {marked.override ? "Counted as correct (Override recorded)" : correct ? "Correct" : `Not quite: you answered “${marked.answer}”`}
+                {marked.override
+                  ? "Counted as correct (Override recorded)"
+                  : correct
+                    ? (phase.kind === "marked" && phase.note) || "Correct"
+                    : `Not quite: you answered “${marked.answer}”`}
               </p>
             </div>
           )}

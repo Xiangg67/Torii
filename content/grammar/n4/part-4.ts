@@ -270,6 +270,7 @@ export const points: GrammarSource[] = [
       "With verbs for things that just happen, it means they don't happen easily, which can be a good thing: 割れにくいコップ, a cup that doesn't break easily.",
     ],
     notes: ["Hard to do doesn't mean impossible. If something can't be done at all, use the negative potential: 読めない, can't be read."],
+    accept: { にくい: ["づらい"], にくかった: ["づらかった"], 197036: [] },
     match: [
       { before: [stem], blank: [all(helperAdjective("にくい"), (t) => t.form === "基本形")] },
       { before: [stem], blank: [helperAdjective("にくい"), ta] },
@@ -306,6 +307,7 @@ export const points: GrammarSource[] = [
       "〜終える means the same and is a little more formal: 読み終えた.",
       "For rain and other natural events that simply stop, Japanese says やむ, not 降り終わる: 雨がやんだ, the rain stopped.",
     ],
+    accept: { 終わっ: ["終[お]え"], 終わり: ["終[お]え"], 終わる: ["終[お]える"] },
     match: { before: [stem], blank: [helper("終わる", "おわる")] },
     en: /\b(finish|finished|finishing|done|through|after)\b/i,
     prefer: [3868757, 13021519, 9464059, 145116, 9206225, 194491, 12508677, 2921197],
