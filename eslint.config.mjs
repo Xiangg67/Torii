@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local caches, and other sessions' checkouts.
+    ".cache/**",
+    ".claude/**",
   ]),
 ]);
 

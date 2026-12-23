@@ -21,6 +21,12 @@ function getJson<T>(url: string): Promise<T> {
 export const fetchCardIndex = () => getJson<CardIndex>("/content/card-index.json");
 export const fetchVocab = (level: JlptLevel) => getJson<VocabWord[]>(`/content/vocab/${level.toLowerCase()}.json`);
 export const fetchKanji = (level: JlptLevel) => getJson<KanjiEntry[]>(`/content/kanji/${level.toLowerCase()}.json`);
+/** Real English words, so a typed one isn't taken for a typo of another. Marking still works without them. */
+export const fetchEnglishWords = (): Promise<ReadonlySet<string>> =>
+  getJson<string[]>("/content/english-words.json").then(
+    (words) => new Set(words),
+    () => new Set(),
+  );
 /** Only levels with Grammar Points have a file (N5 for now). */
 export const fetchGrammar = (level: JlptLevel) => getJson<GrammarPoint[]>(`/content/grammar/${level.toLowerCase()}.json`);
 

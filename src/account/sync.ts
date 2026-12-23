@@ -3,7 +3,7 @@
  * the Guest → Account merge on first sign-in: every Review is kept, and for
  * each Card the most recently reviewed copy wins (GLOSSARY: Guest, Account).
  */
-import type { IndexedDbProgressStore, PendingChanges, RemoteChanges } from "@/progress/indexedDbStore";
+import type { IndexedDbProgressStore, PendingChanges, RemoteChanges, SettingsChange } from "@/progress/indexedDbStore";
 
 /** The Account's side, as the sync needs it (Supabase in the app, a fake in tests). */
 export interface ProgressRemote {
@@ -11,6 +11,8 @@ export interface ProgressRemote {
   push(changes: Pick<PendingChanges, "cards" | "reviews" | "settings">): Promise<string>;
   /** Everything changed on the server since a time (all of it if null). */
   pull(since: string | null): Promise<RemoteChanges>;
+  /** The Account's settings, or null if it has none yet. */
+  accountSettings(): Promise<SettingsChange | null>;
 }
 
 export type SyncResult =
@@ -37,6 +39,12 @@ export async function syncProgress(store: IndexedDbProgressStore, remote: Progre
     await store.clearAll();
   }
   const firstSync = !meta.accountId || meta.accountId !== accountId;
+
+  // An Account's own settings beat a newly joined device's, however recent those are.
+  if (firstSync) {
+    const settings = await remote.accountSettings();
+    if (settings) await store.adoptAccountSettings(settings);
+  }
 
   // Push, in batches, until nothing is waiting. The first push's time is the next pull's starting point.
   let serverTime: string | null = null;

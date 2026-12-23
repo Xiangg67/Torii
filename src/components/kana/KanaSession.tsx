@@ -7,7 +7,7 @@ import { canSpeak, speakJapanese } from "@/lib/speech";
 import type { ReviewRecord, Settings } from "@/progress/types";
 import { useGuestStore } from "@/progress/useGuestStore";
 import { checkRomaji } from "@/srs/answers";
-import { afterReview, nextLearningAt, pickNext, remaining, startDeckSession, type DeckSession } from "@/srs/deckSession";
+import { afterReview, cardsToMeet, nextLearningAt, pickNext, remaining, startDeckSession, type DeckSession } from "@/srs/deckSession";
 import { formatInterval } from "@/srs/format";
 import { getScheduler, Rating, review, type Grade, type SrsState } from "@/srs/scheduler";
 import { studyDayOf } from "@/srs/studyDay";
@@ -17,6 +17,8 @@ type Scheduler = Awaited<ReturnType<typeof getScheduler>>;
 
 type Phase =
   | { kind: "loading" }
+  /** New kana the Learner meets, one by one, before being asked them. */
+  | { kind: "meet"; cards: KanaCard[]; at: number }
   | { kind: "question"; card: KanaCard }
   /** Flip mode: answer shown, waiting for the Learner's rating. */
   | { kind: "revealed"; card: KanaCard; intervals: Record<Grade, string> }
@@ -38,6 +40,8 @@ export function KanaSession({ deck }: { deck: KanaDeck }) {
   const scheduler = useRef<Scheduler | null>(null);
   const states = useRef(new Map<string, SrsState>());
   const session = useRef<DeckSession>({ queue: [], learning: [] });
+  /** New kana already introduced in this session. */
+  const met = useRef(new Set<string>());
   const [settings, setSettings] = useState<Settings | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [input, setInput] = useState("");
@@ -54,6 +58,8 @@ export function KanaSession({ deck }: { deck: KanaDeck }) {
     const next = pickNext(session.current, now);
     setLeft(remaining(session.current));
     setInput("");
+    const meet = next ? cardsToMeet(session.current, next, states.current, met.current) : [];
+    if (meet.length) return setPhase({ kind: "meet", cards: meet.map(cardById), at: 0 });
     setPhase(
       next
         ? { kind: "question", card: cardById(next) }
@@ -64,6 +70,26 @@ export function KanaSession({ deck }: { deck: KanaDeck }) {
           },
     );
   }, [cardById, deck]);
+
+  /** On to the next new kana, or to the questions once they've all been met. */
+  const meetNext = useCallback(() => {
+    if (phase.kind !== "meet") return;
+    if (phase.at < phase.cards.length - 1) return setPhase({ ...phase, at: phase.at + 1 });
+    for (const c of phase.cards) met.current.add(c.id);
+    advance();
+  }, [phase, advance]);
+
+  /** "I know these": straight to the questions for every new kana in this session. */
+  function skipMeeting() {
+    for (const c of deck.cards) met.current.add(c.id);
+    advance();
+  }
+
+  const meeting = phase.kind === "meet" ? phase.cards[phase.at] : null;
+  const autoPlay = settings?.autoPlayAudio;
+  useEffect(() => {
+    if (meeting && autoPlay) speakJapanese(meeting.kana);
+  }, [meeting, autoPlay]);
 
   /** Flip mode: show the answer, with how long each rating would put the Card away. */
   const reveal = useCallback(
@@ -181,7 +207,12 @@ export function KanaSession({ deck }: { deck: KanaDeck }) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement) return;
-      if (phase.kind === "marked" && e.key === "Enter") {
+      if (phase.kind === "meet" && e.key === "Enter") {
+        // On a focused button or link, Enter does what that control says.
+        if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return;
+        e.preventDefault();
+        meetNext();
+      } else if (phase.kind === "marked" && e.key === "Enter") {
         e.preventDefault();
         advance();
       } else if (phase.kind === "question" && settings?.kanaAnswerMode === "flip" && (e.key === " " || e.key === "Enter")) {
@@ -198,7 +229,7 @@ export function KanaSession({ deck }: { deck: KanaDeck }) {
 
   useEffect(() => {
     if (phase.kind === "question") inputRef.current?.focus();
-    if (phase.kind === "marked") continueRef.current?.focus();
+    if (phase.kind === "marked" || phase.kind === "meet") continueRef.current?.focus();
   }, [phase]);
 
   if (phase.kind === "loading" || !settings) {
@@ -236,6 +267,52 @@ export function KanaSession({ deck }: { deck: KanaDeck }) {
           <Link href="/kana" className="rounded-full border border-line px-5 py-2 font-medium hover:bg-accent/10">
             Back to Decks
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase.kind === "meet") {
+    const { cards, at } = phase;
+    const c = cards[at];
+    return (
+      <div className="mx-auto max-w-lg pt-2 pb-8">
+        <div className="flex items-center justify-between text-sm text-ink-soft">
+          <span aria-live="polite">
+            New kana {at + 1} of {cards.length}
+          </span>
+          <Link href="/kana" className="hover:text-ink">
+            End session
+          </Link>
+        </div>
+        <div className="mt-3 flex flex-col items-center rounded-3xl border border-line bg-paper-raised px-6 py-10 shadow-sm">
+          <p lang="ja" className="font-kana text-8xl leading-none sm:text-9xl">
+            {c.kana}
+          </p>
+          <p className="mt-6 text-3xl font-semibold tracking-wide">{c.romaji[0]}</p>
+          {canSpeak() && (
+            <button
+              type="button"
+              onClick={() => speakJapanese(c.kana)}
+              className="mt-4 rounded-full border border-line px-2.5 py-1 text-sm text-ink-soft hover:text-ink"
+              aria-label="Play the sound again"
+            >
+              ▶ Replay
+            </button>
+          )}
+        </div>
+        <div className="mt-5 flex gap-2">
+          <button type="button" onClick={skipMeeting} className="rounded-xl border border-line px-4 py-3 font-medium text-ink-soft hover:text-ink">
+            I know these
+          </button>
+          <button
+            ref={continueRef}
+            type="button"
+            onClick={meetNext}
+            className="flex-1 rounded-xl bg-accent py-3 text-lg font-semibold text-on-accent hover:brightness-110"
+          >
+            {at < cards.length - 1 ? "Next" : "Start the quiz"} <span className="text-sm font-normal opacity-80">(Enter)</span>
+          </button>
         </div>
       </div>
     );

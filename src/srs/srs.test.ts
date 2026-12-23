@@ -2,7 +2,7 @@ process.env.TZ = "America/New_York";
 
 import { describe, expect, it } from "vitest";
 import { checkRomaji, normalizeRomaji } from "./answers";
-import { afterReview, pickNext, startDeckSession } from "./deckSession";
+import { afterReview, cardsToMeet, pickNext, startDeckSession } from "./deckSession";
 import { getScheduler, Rating, review, State, type SrsState } from "./scheduler";
 import { stageOf } from "./stage";
 import { previousStudyDay, streak, studyDayEnd, studyDayOf } from "./studyDay";
@@ -80,6 +80,19 @@ describe("Deck session", () => {
     ]);
     const s = startDeckSession(["kana:あ", "kana:い", "kana:う", "kana:え", "kana:お", "kana:か"], states, now, 2);
     expect(s.queue).toEqual(["kana:あ", "kana:い", "kana:え", "kana:お"]);
+  });
+
+  it("introduces new Cards a few at a time before testing them", () => {
+    const ids = ["あ", "い", "う", "え", "お", "か", "き"].map((k) => `kana:${k}`);
+    const states = new Map([["kana:あ", st(State.Review, "2026-01-01T09:00:00Z")]]);
+    const s = startDeckSession(ids, states, now, 6);
+    // A due Card is tested straight away.
+    expect(cardsToMeet(s, "kana:あ", states, new Set())).toEqual([]);
+    const first = cardsToMeet(s, "kana:い", states, new Set());
+    expect(first).toEqual(["kana:い", "kana:う", "kana:え", "kana:お", "kana:か"]);
+    const met = new Set(first);
+    expect(cardsToMeet(s, "kana:う", states, met)).toEqual([]);
+    expect(cardsToMeet(s, "kana:き", states, met)).toEqual(["kana:き"]);
   });
 
   it("brings learning Cards back when due, or early once nothing else is left", () => {

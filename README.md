@@ -34,6 +34,13 @@ JLPT Level: `vocab/`, `kanji/`, `strokes/` and `grammar/` (N5 only for now), plu
 (which words, kanji and Grammar Points each Level holds, so pages can show progress without
 downloading every word).
 
+### Vocab order and typos
+
+- Words within a JLPT Level are ordered by everyday use: how often each one appears in Tatoeba's
+  Japanese sentences (`scripts/content/wordUse.ts`). JMdict's newspaper frequency only breaks ties.
+- `english-words.json` lists every English word used in a meaning. Small typos are forgiven, but an
+  answer that is another real word ("mother" for 父) is wrong (`src/srs/answers.ts`).
+
 ### Grammar
 
 Grammar Points are written by hand in `content/grammar/<level>.ts`: an original explanation, how
@@ -94,7 +101,7 @@ site runs Guest-only; see `.env.example`.
 - **Sync** (`src/account/sync.ts`): the browser's copy stays the one the app reads and writes. When
   signed in, new Reviews are pushed a few seconds after they're made (and when the tab is hidden),
   and changes from other devices are pulled when a page loads. Every Review is kept, matched by its
-  UUID; for each Card the most recently reviewed copy wins; the newest settings win. The same rule
+  UUID; for each Card the most recently reviewed copy wins (an Override corrects its own Review, so it wins too); the newest settings win. On a device's first sync, an Account that already has settings keeps them. The same rule
   merges a Guest's progress into their Account the first time they sign in.
 - **Sign-in** happens in the browser (supabase-js, PKCE), so every page stays static. The email
   carries a link (for this browser) and a 6-digit code (for any device). Google sign-in shows once

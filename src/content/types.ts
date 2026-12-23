@@ -50,7 +50,7 @@ export interface VocabWord {
   id: string;
   jmdictId: number;
   level: JlptLevel;
-  /** Position within its JLPT Level, by frequency (0 = most common). */
+  /** Position within its JLPT Level, by everyday use (0 = most common). */
   rank: number;
   /** The written form shown to the Learner; equal to `reading` for words written (or usually written) in kana. */
   word: string;

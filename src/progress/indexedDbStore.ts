@@ -63,6 +63,18 @@ let stampCounter = 0;
 /** Increases on every change, even within one millisecond. */
 const nextStamp = () => Date.now() * 1000 + (stampCounter = (stampCounter + 1) % 1000);
 
+const reviewKey = (cardId: CardId, reviewedAt: string) => `${cardId}|${Date.parse(reviewedAt)}`;
+
+/**
+ * Whether an incoming copy of a Card replaces the one here: when it was
+ * reviewed later, or when it's the same Review, since corrected by an Override.
+ */
+function replacesCard(incoming: CardProgress, local: CardProgress | undefined, corrected: ReadonlySet<string>): boolean {
+  if (!local) return true;
+  const [a, b] = [Date.parse(incoming.reviewedAt), Date.parse(local.reviewedAt)];
+  return a > b || (a === b && corrected.has(reviewKey(incoming.cardId, incoming.reviewedAt)));
+}
+
 const emptySync: SyncMeta = { accountId: null, lastPulledAt: null };
 const emptySettingsMeta: SettingsMeta = { changedAt: null, pushedAt: null };
 
@@ -140,9 +152,11 @@ export class IndexedDbProgressStore implements ProgressStore {
     const next = { ...(await this.getSettings()), ...patch };
     const tx = this.db.transaction(["settings", "meta"], "readwrite");
     const meta = ((await tx.objectStore("meta").get("settings")) as SettingsMeta | undefined) ?? emptySettingsMeta;
+    // Always later than the change before it, even if this device's clock runs behind the one that made it.
+    const changedAt = new Date(Math.max(now.getTime(), meta.changedAt ? Date.parse(meta.changedAt) + 1 : 0)).toISOString();
     await Promise.all([
       tx.objectStore("settings").put(next, "settings"),
-      tx.objectStore("meta").put({ ...meta, changedAt: now.toISOString() }, "settings"),
+      tx.objectStore("meta").put({ ...meta, changedAt }, "settings"),
       tx.done,
     ]);
     announce(PROGRESS_SAVED);
@@ -197,24 +211,26 @@ export class IndexedDbProgressStore implements ProgressStore {
 
   /**
    * Another device's changes, from the Account. Every Review is kept; for each
-   * Card the most recently reviewed copy wins; newer settings win.
+   * Card the most recently reviewed copy wins (an Override corrects the same
+   * Review, so it wins too); newer settings win.
    * Returns whether anything here changed.
    */
   async applyRemote(remote: RemoteChanges): Promise<boolean> {
     const tx = this.db.transaction(["cards", "reviews", "settings", "meta"], "readwrite");
     let changed = false;
-    for (const card of remote.cards) {
-      const local = await tx.objectStore("cards").get(card.cardId);
-      if (!local || card.reviewedAt > local.reviewedAt) {
-        await tx.objectStore("cards").put(card);
-        changed = true;
-      }
-    }
+    const corrected = new Set<string>();
     for (const r of remote.reviews) {
       const local = await tx.objectStore("reviews").get(r.id);
       // An Override on this device that hasn't been pushed yet stays.
       if (!local || (r.override && !local.override)) {
         await tx.objectStore("reviews").put(r);
+        if (r.override) corrected.add(reviewKey(r.cardId, r.reviewedAt));
+        changed = true;
+      }
+    }
+    for (const card of remote.cards) {
+      if (replacesCard(card, await tx.objectStore("cards").get(card.cardId), corrected)) {
+        await tx.objectStore("cards").put(card);
         changed = true;
       }
     }
@@ -229,6 +245,25 @@ export class IndexedDbProgressStore implements ProgressStore {
     }
     await tx.done;
     return changed;
+  }
+
+  /**
+   * The first time this device joins an Account that already has settings, those
+   * win: a new device's settings are mostly defaults, saved in full as soon as
+   * the Learner picks a Starting Point. Only a Starting Point the Account lacks
+   * is kept from here (and waits to sync).
+   */
+  async adoptAccountSettings(account: SettingsChange, now = new Date()): Promise<void> {
+    const tx = this.db.transaction(["settings", "meta"], "readwrite");
+    const local = { ...defaultSettings, ...(await tx.objectStore("settings").get("settings")) };
+    const next: Settings = { ...defaultSettings, ...account.settings };
+    const keepPoint = !next.startingPoint && local.startingPoint !== null;
+    if (keepPoint) next.startingPoint = local.startingPoint;
+    await tx.objectStore("settings").put(next, "settings");
+    await tx
+      .objectStore("meta")
+      .put({ changedAt: keepPoint ? now.toISOString() : account.changedAt, pushedAt: account.changedAt }, "settings");
+    await tx.done;
   }
 
   // ---------- Export and Import ----------
@@ -254,20 +289,30 @@ export class IndexedDbProgressStore implements ProgressStore {
   async importProgress(data: ProgressExport): Promise<{ reviewsAdded: number; cardsUpdated: number; settingsApplied: boolean }> {
     const tx = this.db.transaction(["cards", "reviews", "settings", "pending", "meta"], "readwrite");
     const stamp = nextStamp();
+    // Reviews here that the file has since corrected with an Override.
+    const correctedIds = new Set<string>();
+    const corrected = new Set<string>();
+    for (const r of data.reviews) {
+      if (!r.override) continue;
+      const local = await tx.objectStore("reviews").get(r.id);
+      if (local && !local.override) {
+        correctedIds.add(r.id);
+        corrected.add(reviewKey(r.cardId, r.reviewedAt));
+      }
+    }
     const updated = new Set<CardId>();
     for (const card of data.cards) {
-      const local = await tx.objectStore("cards").get(card.cardId);
-      if (!local || card.reviewedAt > local.reviewedAt) {
+      if (replacesCard(card, await tx.objectStore("cards").get(card.cardId), corrected)) {
         await tx.objectStore("cards").put({ cardId: card.cardId, srs: card.srs, reviewedAt: card.reviewedAt });
         updated.add(card.cardId);
       }
     }
     let reviewsAdded = 0;
     for (const r of data.reviews) {
-      const local = await tx.objectStore("reviews").get(r.id);
+      const local = correctedIds.has(r.id) ? undefined : await tx.objectStore("reviews").get(r.id);
       if (!local) {
         await tx.objectStore("reviews").put(r);
-        reviewsAdded++;
+        if (!correctedIds.has(r.id)) reviewsAdded++;
       }
       // Sync sends a Card's state along with its pending Reviews.
       if (!local || updated.has(r.cardId)) await tx.objectStore("pending").put(stamp, r.id);
@@ -283,7 +328,7 @@ export class IndexedDbProgressStore implements ProgressStore {
       }
     }
     await tx.done;
-    if (reviewsAdded || updated.size || settingsApplied) announce(PROGRESS_SAVED);
+    if (reviewsAdded || correctedIds.size || updated.size || settingsApplied) announce(PROGRESS_SAVED);
     return { reviewsAdded, cardsUpdated: updated.size, settingsApplied };
   }
 

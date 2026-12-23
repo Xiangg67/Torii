@@ -1,7 +1,8 @@
 /**
  * Marking typed answers.
  * - Kana Cards: any listed romaji spelling.
- * - Meanings: any English gloss, with small typos forgiven.
+ * - Meanings: any English gloss, with small typos forgiven, but never a
+ *   different real word ("mother" for "father").
  * - Readings: exact kana. For a kanji, a real reading that isn't the one asked
  *   (e.g. the kun'yomi when the on'yomi is wanted) is neither right nor wrong:
  *   the card shakes and asks again.
@@ -44,16 +45,17 @@ export function meaningVariants(gloss: string): string[] {
   return [...out].filter(Boolean);
 }
 
+/** Slips between two words: letters added, missing, wrong, or swapped with their neighbour. */
 export function editDistance(a: string, b: string): number {
-  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  let before: number[] = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
-    let diag = prev[0];
-    prev[0] = i;
+    const row = [i];
     for (let j = 1; j <= b.length; j++) {
-      const temp = prev[j];
-      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
-      diag = temp;
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
     }
+    [before, prev] = [prev, row];
   }
   return prev[b.length];
 }
@@ -61,14 +63,36 @@ export function editDistance(a: string, b: string): number {
 /** Typos forgiven for an answer of this length. */
 export function typoAllowance(length: number): number {
   if (length <= 3) return 0;
-  if (length <= 5) return 1;
-  if (length <= 9) return 2;
-  return 3;
+  if (length <= 7) return 1;
+  return 2;
+}
+
+/** One spelling for a word's plural and British or American forms, so those still count as the same word. */
+function wordRoot(word: string): string {
+  return word
+    .replace(/ies$/, "y")
+    .replace(/([sxz]|ch|sh)es$/, "$1")
+    .replace(/([^su])s$/, "$1")
+    .replace(/our/, "or")
+    .replace(/is(e|ing|ation)$/, "iz$1")
+    .replace(/tre$/, "ter")
+    .replace(/grey/, "gray");
+}
+
+/**
+ * True when the answer uses a real English word the meaning doesn't have: another
+ * word, not a typo. Numbers ("5th") and tiny words ("on", "in") must always match.
+ */
+function hasOtherWord(answer: string, meaning: string, realWords: ReadonlySet<string>): boolean {
+  if (answer.replace(/ /g, "") === meaning.replace(/ /g, "")) return false; // "every day" for "everyday"
+  const expected = new Set(meaning.split(" ").map(wordRoot));
+  return answer.split(" ").some((w) => (realWords.has(w) || w.length <= 2 || /\d/.test(w)) && !expected.has(wordRoot(w)));
 }
 
 export type MeaningResult = { result: "correct"; exact: boolean; matched: string } | { result: "wrong" };
 
-export function checkMeaning(input: string, glosses: string[]): MeaningResult {
+/** @param realWords every English word used in meanings (src/content/englishWords.ts) */
+export function checkMeaning(input: string, glosses: string[], realWords: ReadonlySet<string> = new Set()): MeaningResult {
   const answer = normalizeMeaning(input);
   if (!answer) return { result: "wrong" };
   let best: { gloss: string; distance: number } | null = null;
@@ -76,7 +100,7 @@ export function checkMeaning(input: string, glosses: string[]): MeaningResult {
     for (const variant of meaningVariants(gloss)) {
       const distance = editDistance(answer, variant);
       if (distance === 0) return { result: "correct", exact: true, matched: gloss };
-      if (distance <= typoAllowance(variant.length) && (!best || distance < best.distance)) best = { gloss, distance };
+      if (distance <= typoAllowance(variant.length) && (!best || distance < best.distance) && !hasOtherWord(answer, variant, realWords)) best = { gloss, distance };
     }
   }
   return best ? { result: "correct", exact: false, matched: best.gloss } : { result: "wrong" };

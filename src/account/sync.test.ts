@@ -30,12 +30,16 @@ class FakeAccount implements ProgressRemote {
     for (const r of changes.reviews) this.reviews.set(r.id, { ...r, receivedAt: t });
     for (const c of changes.cards) {
       const old = this.cards.get(c.cardId);
-      if (!old || c.reviewedAt > old.reviewedAt) this.cards.set(c.cardId, { ...c, updatedAt: t });
+      const overridden = changes.reviews.some((r) => r.override && r.cardId === c.cardId && r.reviewedAt === c.reviewedAt);
+      if (!old || c.reviewedAt > old.reviewedAt || (overridden && c.reviewedAt === old.reviewedAt)) this.cards.set(c.cardId, { ...c, updatedAt: t });
     }
     if (changes.settings && (!this.settings || changes.settings.changedAt > this.settings.changedAt)) {
       this.settings = { ...changes.settings, updatedAt: t };
     }
     return new Date(t).toISOString();
+  }
+  async accountSettings() {
+    return this.settings && { settings: this.settings.settings, changedAt: this.settings.changedAt };
   }
   async pull(since: string | null) {
     const s = since ? Date.parse(since) : -Infinity;
@@ -129,5 +133,46 @@ describe("Guest → Account merge", () => {
     const laptop = await device();
     await syncProgress(laptop, account, "u1");
     expect((await laptop.getSettings()).dailyNewLimit).toBe(25);
+  });
+
+  it("keeps an Account's own settings when a new device joins with fresh defaults", async () => {
+    const account = new FakeAccount();
+    const phone = await device();
+    await phone.updateSettings({ dailyNewLimit: 25, kanaAnswerMode: "flip" }, new Date("2026-12-01T10:00:00.000Z"));
+    await syncProgress(phone, account, "u1");
+    // The laptop's Guest picks a Starting Point later, which saves every default with it.
+    const laptop = await device();
+    await laptop.updateSettings({ startingPoint: "N4" }, new Date("2026-12-09T10:00:00.000Z"));
+    await syncProgress(laptop, account, "u1");
+    await syncProgress(phone, account, "u1");
+    for (const d of [phone, laptop]) {
+      expect(await d.getSettings()).toMatchObject({ dailyNewLimit: 25, kanaAnswerMode: "flip", startingPoint: "N4" });
+    }
+    // Once joined, the newest change wins as before.
+    await laptop.updateSettings({ dailyNewLimit: 5 });
+    await syncProgress(laptop, account, "u1");
+    await syncProgress(phone, account, "u1");
+    expect((await phone.getSettings()).dailyNewLimit).toBe(5);
+  });
+
+  it("carries an Override made after its wrong mark had synced to every device", async () => {
+    const account = new FakeAccount();
+    const [phone, laptop] = [await device(), await device()];
+    const at = "2026-12-01T10:00:00.000Z";
+    const wrong = await study(phone, "vocab:1:meaning", at, Rating.Again);
+    await syncProgress(phone, account, "u1");
+    await syncProgress(laptop, account, "u1");
+    const fixed = review(await getScheduler(), null, Rating.Good as Grade, new Date(at));
+    await phone.saveReview({ ...wrong, grade: Rating.Good as Grade, override: true, srs: fixed.log }, fixed.state);
+
+    // A pull before the Override is sent doesn't bring the wrong mark back.
+    await phone.applyRemote(await account.pull(null));
+    expect((await phone.getCardStates()).get("vocab:1:meaning")).toEqual(fixed.state);
+
+    await syncProgress(phone, account, "u1");
+    await syncProgress(laptop, account, "u1");
+    expect(account.cards.get("vocab:1:meaning")?.srs).toEqual(fixed.state);
+    expect((await laptop.getCardStates()).get("vocab:1:meaning")).toEqual(fixed.state);
+    expect(await laptop.getReviews()).toMatchObject([{ override: true, grade: Rating.Good }]);
   });
 });

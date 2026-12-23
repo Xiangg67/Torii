@@ -50,6 +50,23 @@ export function pickNext(session: DeckSession, now: Date): CardId | null {
   return null;
 }
 
+/** New kana shown together before they're tested. */
+export const MEET_AT_ONCE = 5;
+
+/**
+ * The new Cards to introduce before showing `next`: itself and the new ones
+ * after it, a few at a time. Empty when the Learner has already met it.
+ */
+export function cardsToMeet(
+  session: DeckSession,
+  next: CardId,
+  states: ReadonlyMap<CardId, SrsState>,
+  met: ReadonlySet<CardId>,
+): CardId[] {
+  const isNew = (id: CardId) => !states.has(id) && !met.has(id);
+  return isNew(next) ? session.queue.filter(isNew).slice(0, MEET_AT_ONCE) : [];
+}
+
 /** Takes the reviewed Card out and puts it back into learning if its next step is soon. */
 export function afterReview(session: DeckSession, id: CardId, next: SrsState): DeckSession {
   const queue = session.queue.filter((q) => q !== id);

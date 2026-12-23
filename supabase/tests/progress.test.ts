@@ -84,6 +84,21 @@ describe("sync with Supabase", () => {
     const { data } = await db.from("card_progress").select("reviewed_at").single();
     expect(new Date(data!.reviewed_at).toISOString()).toBe("2026-12-05T00:00:00.000Z");
   });
+
+  it("replaces a wrong mark's schedule when the Override arrives later, and only then", async () => {
+    const { db } = await learner();
+    const at = "2026-12-05T00:00:00Z";
+    const id = crypto.randomUUID();
+    const rec = (extra: object = {}) => ({ id, cardId: "kana:あ", reviewedAt: at, studyDay: "2026-12-05", ...extra });
+    const push = (stability: number, reviews: object[]) =>
+      db.rpc("push_progress", { cards: [{ cardId: "kana:あ", srs: { stability }, reviewedAt: at }], reviews });
+    const saved = async () => (await db.from("card_progress").select("srs").single()).data!.srs.stability;
+    await push(1, [rec()]);
+    await push(2, [rec()]);
+    expect(await saved()).toBe(1);
+    await push(3, [rec({ override: true })]);
+    expect(await saved()).toBe(3);
+  });
 });
 
 describe("Row Level Security", () => {

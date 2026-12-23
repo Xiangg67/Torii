@@ -61,6 +61,15 @@ describe("changes waiting to sync", () => {
   });
 });
 
+describe("a device whose clock runs behind", () => {
+  it("still sends a settings change made after a newer-dated one", async () => {
+    const store = await IndexedDbProgressStore.open(name());
+    await store.applyRemote({ cards: [], reviews: [], settings: { settings: { dailyNewLimit: 30 }, changedAt: "2026-12-05T10:00:00.000Z" } });
+    await store.updateSettings({ dailyNewLimit: 5 }, new Date("2026-12-05T09:00:00.000Z"));
+    expect((await store.pendingChanges()).settings).toMatchObject({ settings: { dailyNewLimit: 5 }, changedAt: "2026-12-05T10:00:00.001Z" });
+  });
+});
+
 describe("applying another device's changes", () => {
   it("keeps the most recently reviewed copy of each Card and every Review", async () => {
     const store = await IndexedDbProgressStore.open(name());

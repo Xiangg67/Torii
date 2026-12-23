@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { fetchCardIndex } from "@/content/client";
+import { fetchCardIndex, fetchEnglishWords } from "@/content/client";
 import type { CardId, CardIndex } from "@/content/types";
 import type { IndexedDbProgressStore } from "@/progress/indexedDbStore";
 import type { ReviewRecord, Settings } from "@/progress/types";
@@ -17,6 +17,8 @@ export interface StudyData {
   states: Map<CardId, SrsState>;
   reviewsToday: ReviewRecord[];
   index: CardIndex;
+  /** Real English words, for telling a typo from another word. */
+  englishWords: ReadonlySet<string>;
   today: StudyDay;
 }
 
@@ -31,13 +33,14 @@ export function useStudyData() {
     let live = true;
     (async () => {
       const today = studyDayOf(new Date());
-      const [settings, states, reviewsToday, index] = await Promise.all([
+      const [settings, states, reviewsToday, index, englishWords] = await Promise.all([
         store.getSettings(),
         store.getCardStates(),
         store.getReviews({ since: today }),
         fetchCardIndex(),
+        fetchEnglishWords(),
       ]);
-      if (live) setData({ store, settings, states, reviewsToday, index, today });
+      if (live) setData({ store, settings, states, reviewsToday, index, englishWords, today });
     })().catch((e: unknown) => live && setError(e instanceof Error ? e.message : String(e)));
     return () => {
       live = false;

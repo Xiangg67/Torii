@@ -160,7 +160,7 @@ export function CardSession({
     } else if (isGrammar(item)) {
       return;
     } else if (card.facet === "meaning") {
-      const r = checkMeaning(answer, isVocab(item) ? wordMeanings(item) : (item.meanings.en ?? []));
+      const r = checkMeaning(answer, isVocab(item) ? wordMeanings(item) : (item.meanings.en ?? []), data.englishWords);
       correct = r.result === "correct";
       if (r.result === "correct" && !r.exact) note = `Close enough: “${r.matched}”`;
     } else if (isVocab(item)) {

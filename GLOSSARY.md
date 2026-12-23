@@ -39,7 +39,7 @@ One prompt a Learner is tested on, scheduled on its own: a kana's sound, a word'
 _Avoid_: Item, flashcard (as the general term), question
 
 **Deck**:
-A set of kana Cards (Hiragana, Katakana, Dakuten, Combinations) that a Learner can study at any time without Lessons. Each Deck introduces a few new kana per Study Day (10 by default), and the Learner can always ask for more. Kana is the only Section that uses Decks.
+A set of kana Cards (Hiragana, Katakana, Dakuten, Combinations) that a Learner can study at any time without Lessons. Each Deck introduces a few new kana per Study Day (10 by default), and the Learner can always ask for more. New kana are shown with their sound, up to five at a time, before they're tested. Kana is the only Section that uses Decks.
 _Avoid_: Kana lesson, set
 
 **Lesson**:

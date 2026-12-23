@@ -25,8 +25,23 @@ describe("meanings", () => {
     expect(checkMeaning("", ["autumn"]).result).toBe("wrong");
   });
 
-  it("measures edit distance", () => {
+  it("doesn't take another real word for a typo", () => {
+    const words = new Set(["father", "mother", "monday", "sunday", "three", "tree", "flower", "flowers", "color", "colour", "every", "day", "everyday"]);
+    expect(checkMeaning("mother", ["father"], words).result).toBe("wrong");
+    expect(checkMeaning("Sunday", ["Monday"], words).result).toBe("wrong");
+    expect(checkMeaning("tree", ["three"], words).result).toBe("wrong");
+    expect(checkMeaning("9th day", ["5th day"], words).result).toBe("wrong");
+    expect(checkMeaning("put on", ["to put in"], words).result).toBe("wrong");
+    // Slips, plurals, spelling variants and spacing still pass.
+    expect(checkMeaning("fahter", ["father"], words).result).toBe("correct");
+    expect(checkMeaning("flowers", ["flower"], words).result).toBe("correct");
+    expect(checkMeaning("colour", ["color"], words).result).toBe("correct");
+    expect(checkMeaning("everyday", ["every day"], words).result).toBe("correct");
+  });
+
+  it("measures edit distance, counting swapped letters once", () => {
     expect(editDistance("kitten", "sitting")).toBe(3);
+    expect(editDistance("freind", "friend")).toBe(1);
   });
 });
 

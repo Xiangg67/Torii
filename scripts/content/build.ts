@@ -12,6 +12,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { findMissingCardIds, kanjiCardId, parseIdList, vocabCardId } from "../../src/content/cardIds";
 import { alignFurigana } from "../../src/content/furigana";
+import { englishWordsIn } from "../../src/content/englishWords";
 import { hasKanji, isKanji } from "../../src/content/japanese";
 import type { CardId, CardIndex, ContentManifest, JlptLevel, KanjiEntry, StrokeOrder, VocabWord } from "../../src/content/types";
 import { jlptLevels } from "../../src/content/types";
@@ -22,6 +23,9 @@ import { buildKanaDecks } from "./kana";
 import { parseKanjidic } from "./kanjidic";
 import { baseReadings, chooseMainReading } from "./mainReading";
 import { readKanjiVg, readKradzip } from "./kanjiExtras";
+import { loadTokenizer } from "./grammarEngine";
+import { countWordUse } from "./wordUse";
+import { loadBz2Text, parseSentences } from "./tatoeba";
 import { loadBinarySource, loadSource, root, sha256, sources } from "./sources";
 
 const outDir = path.join(root, "public/content");
@@ -65,6 +69,8 @@ function buildVocab(
   csv: Map<number, CsvWord>,
   jmdict: Map<number, JmdictEntry>,
   readingsOf: (k: string) => string[],
+  /** How often each word (by JMdict ID) is used in everyday sentences. */
+  countUse: (words: VocabWord[]) => Map<number, number>,
 ): VocabWord[] {
   const words: (VocabWord & { order: number; freq: number })[] = [];
   let unsplit = 0;
@@ -129,11 +135,14 @@ function buildVocab(
     });
   }
   note("Vocab", `${unsplit} words have readings that can't be split kanji by kanji (e.g. 今日); their furigana covers the whole word`);
-  // Ordered by JLPT Level, then frequency, then the list's own order.
+  const uses = countUse(words);
+  const use = (w: VocabWord) => uses.get(w.jmdictId) ?? 0;
+  note("Vocab", `${words.filter((w) => !use(w)).length} words never appear in Tatoeba's sentences; they come last in their Level, by newspaper frequency`);
+  // Ordered by JLPT Level, then everyday use, then newspaper frequency, then the list's own order.
   return jlptLevels.flatMap((level) =>
     words
       .filter((w) => w.level === level)
-      .sort((a, b) => a.freq - b.freq || a.order - b.order)
+      .sort((a, b) => use(b) - use(a) || a.freq - b.freq || a.order - b.order)
       .map((w, rank) => {
         const { order, freq, ...word } = w;
         void order;
@@ -180,7 +189,11 @@ async function main() {
   const kanaDecks = buildKanaDecks();
 
   // Vocab
-  const vocab = buildVocab(csv, jmdict, readingsOf);
+  const tokenize = await loadTokenizer();
+  const sentences = [...parseSentences(await loadBz2Text(sources.tatoeba.jpn)).values()].map((s) => s.text);
+  const vocab = buildVocab(csv, jmdict, readingsOf, (words) =>
+    countWordUse(words.map((w) => ({ ...w, id: w.jmdictId })), sentences, tokenize),
+  );
 
   // Kanji
   const overrides: Record<string, string> = JSON.parse(
@@ -295,6 +308,8 @@ async function main() {
     if (g.length) await writeFile(path.join(outDir, "grammar", `${level.toLowerCase()}.json`), lines(g));
   }
   await writeFile(path.join(outDir, "card-index.json"), JSON.stringify(index) + "\n");
+  const glosses = [...vocab.flatMap((w) => w.senses.flatMap((s) => s.glosses.en ?? [])), ...kanji.flatMap((k) => k.meanings.en ?? [])];
+  await writeFile(path.join(outDir, "english-words.json"), JSON.stringify(englishWordsIn(glosses)) + "\n");
   const manifest: ContentManifest = {
     builtAt: new Date().toISOString(),
     counts: { kana: kanaDecks.reduce((n, d) => n + d.cards.length, 0), ...counts, cards: built.length },
