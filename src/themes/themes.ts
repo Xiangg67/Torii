@@ -133,6 +133,15 @@ export const unsplashPhotos: Record<ThemeId, ThemeImage> = {
   },
 };
 
+/** The illustrations supplied for Torii: assets/themes/<id>/illustration.jpg, 4:5 like the poster frame. */
+const illustration = (alt: string): ThemeImage => ({
+  file: "illustration.jpg",
+  kind: "illustration",
+  alt,
+  focus: "50% 50%",
+  credit: { author: "Illustration for Torii", source: "Torii", licence: "Supplied for use in Torii" },
+});
+
 export const themes: Record<ThemeId, Theme> = {
   home: {
     id: "home",
@@ -141,7 +150,9 @@ export const themes: Record<ThemeId, Theme> = {
     titleJa: "鳥居",
     tagline: { ja: "鳥居をくぐって", en: "Through the gate" },
     sight: { en: "The floating torii of Itsukushima Shrine, Miyajima", ja: "厳島神社の大鳥居" },
-    image: null,
+    image: illustration(
+      "The great vermilion torii of Itsukushima standing in calm water at dusk, with a huge orange full moon behind it",
+    ),
     colors: { accent: "#b3301e", onAccent: "#ffffff", accentDark: "#f08a6c" },
   },
   kana: {
@@ -159,7 +170,9 @@ export const themes: Record<ThemeId, Theme> = {
     titleJa: "語彙",
     tagline: { ja: "ことばの道", en: "The road of words" },
     sight: { en: "A Higashiyama street and the Yasaka Pagoda at dusk, Kyoto", ja: "夕暮れの東山と八坂の塔" },
-    image: null,
+    image: illustration(
+      "A stone-paved Higashiyama street of wooden houses and lit lanterns leading to the Yasaka Pagoda, under a violet evening sky and a full moon",
+    ),
     colors: { accent: "#5e4391", onAccent: "#ffffff", accentDark: "#b9a3e6" },
   },
   kanji: {
@@ -168,7 +181,9 @@ export const themes: Record<ThemeId, Theme> = {
     titleJa: "漢字",
     tagline: { ja: "一字一字", en: "One character at a time" },
     sight: { en: "Mount Fuji", ja: "富士山" },
-    image: null,
+    image: illustration(
+      "Snow-capped Mount Fuji at night with a huge blue full moon behind its peak, both reflected in a still lake",
+    ),
     colors: { accent: "#265a8c", onAccent: "#ffffff", accentDark: "#8fbbe8" },
   },
   grammar: {
@@ -177,7 +192,9 @@ export const themes: Record<ThemeId, Theme> = {
     titleJa: "文法",
     tagline: { ja: "文のかたち", en: "The shape of sentences" },
     sight: { en: "The Great Buddha Hall of Tōdai-ji, Nara", ja: "奈良・東大寺大仏殿" },
-    image: null,
+    image: illustration(
+      "The Great Buddha Hall of Tōdai-ji on a moonlit night, with stone lanterns, fireflies and deer resting on the lawn",
+    ),
     colors: { accent: "#46692e", onAccent: "#ffffff", accentDark: "#a7cf87" },
   },
 };

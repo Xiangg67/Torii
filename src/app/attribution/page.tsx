@@ -91,7 +91,8 @@ export default function AttributionPage() {
             <ul className="mt-4 divide-y divide-line rounded-2xl border border-line bg-paper-raised">
               {photos.map(({ theme, image }) => (
                 <li key={theme.id} className="px-5 py-3 text-sm">
-                  {theme.title}: {theme.sight.en}, by{" "}
+                  {theme.title}: {theme.sight.en}
+                  {image.credit.sourceUrl ? ", by " : " · "}
                   {image.credit.authorUrl ? (
                     <a href={image.credit.authorUrl} className={link}>
                       {image.credit.author}
@@ -99,14 +100,14 @@ export default function AttributionPage() {
                   ) : (
                     image.credit.author
                   )}{" "}
-                  on{" "}
-                  {image.credit.sourceUrl ? (
-                    <a href={image.credit.sourceUrl} className={link}>
-                      {image.credit.source}
-                    </a>
-                  ) : (
-                    image.credit.source
-                  )}{" "}
+                  {image.credit.sourceUrl && (
+                    <>
+                      on{" "}
+                      <a href={image.credit.sourceUrl} className={link}>
+                        {image.credit.source}
+                      </a>{" "}
+                    </>
+                  )}
                   · <span className="text-ink-soft">{image.credit.licence}</span>
                 </li>
               ))}
