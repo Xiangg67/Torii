@@ -72,7 +72,7 @@
 
   /* Poster small capitals: spaced out */
   --tracking-poster: 0.32em;
-  /* Poster title */
-  --text-poster: clamp(3.5rem, 11vw, 8.5rem);
+  /* Poster title: never wider than its column (19cqi fits "GRAMMAR", the longest title) */
+  --text-poster: min(clamp(3.5rem, 11vw, 8.5rem), 19cqi);
   --text-poster--line-height: 0.9;
 }

@@ -25,7 +25,7 @@ export function PosterHeader({
   const t = themes[theme];
   return (
     <header className="mx-auto grid max-w-5xl gap-10 px-4 pt-10 pb-12 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:gap-14 md:pt-16 md:pb-16">
-      <div className="flex flex-col">
+      <div className="@container flex flex-col">
         <p className="border-y border-ink/70 py-2 text-[11px] font-medium tracking-poster text-ink-soft uppercase">{eyebrow}</p>
 
         <h1 className="mt-8 flex flex-wrap items-end gap-x-5 gap-y-2">
