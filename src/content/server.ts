@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import cardIndexJson from "../../public/content/card-index.json";
 import {
+  exampleLevels,
   jlptLevels,
   type CardIndex,
   type GrammarPoint,
@@ -13,6 +14,8 @@ import {
   type KanjiEntry,
   type StrokeOrder,
   type VocabWord,
+  type WordExample,
+  type WordExamples,
 } from "./types";
 
 /** Which words and kanji exist, bundled so unknown pages 404 without touching the disk. */
@@ -41,6 +44,7 @@ const kanjiLevel = (level: JlptLevel) => readContent<KanjiEntry[]>(`kanji/${leve
 const grammarLevel = (level: JlptLevel) =>
   cardIndex.grammar[level].length ? readContent<GrammarPoint[]>(`grammar/${level.toLowerCase()}.json`) : Promise.resolve([]);
 const strokesLevel = (level: JlptLevel) => readContent<Record<string, StrokeOrder>>(`strokes/${level.toLowerCase()}.json`);
+const kanjiExamplesLevel = (level: JlptLevel) => readContent<WordExamples>(`examples/kanji/${level.toLowerCase()}.json`);
 
 export function kanjiLevelOf(literal: string): JlptLevel | null {
   return jlptLevels.find((l) => cardIndex.kanji[l].includes(literal)) ?? null;
@@ -70,6 +74,7 @@ export async function grammarPoint(slug: string): Promise<GrammarPoint | null> {
 
 export interface KanjiPageData {
   kanji: KanjiEntry;
+  example: WordExample | null;
   strokes: StrokeOrder | null;
   /** Common words written with it, easiest JLPT Level first. */
   words: VocabWord[];
@@ -81,6 +86,7 @@ export async function kanjiPage(literal: string): Promise<KanjiPageData | null> 
   if (!level) return null;
   const kanji = (await kanjiLevel(level)).find((k) => k.literal === literal);
   if (!kanji) return null;
+  const example = exampleLevels.includes(level) ? ((await kanjiExamplesLevel(level))[literal] ?? null) : null;
   const strokes = (await strokesLevel(level))[literal] ?? null;
   const words: VocabWord[] = [];
   for (const l of jlptLevels) {
@@ -90,5 +96,5 @@ export async function kanjiPage(literal: string): Promise<KanjiPageData | null> 
     }
     if (words.length >= 12) break;
   }
-  return { kanji, strokes, words };
+  return { kanji, example, strokes, words };
 }

@@ -420,7 +420,7 @@ export function CardSession({
                 {vocab ? (
                   <VocabDetails word={item} known={known} kanjiPages={kanjiPages} headingLevel={3} />
                 ) : (
-                  <KanjiDetails kanji={item} kanjiPages={kanjiPages} headingLevel={3} pageLink />
+                  <KanjiDetails kanji={item} known={known} kanjiPages={kanjiPages} headingLevel={3} pageLink />
                 )}
               </div>
             </details>

@@ -30,7 +30,7 @@ Read `content/build-report.md` after each rebuild. To fix a kanji's main reading
 
 Sources: JMdict and KANJIDIC2 (EDRDG), Waller's JLPT lists (via yomitan-jlpt-vocab and kanji-data),
 KRADFILE for kanji parts, KanjiVG for stroke order, and Tatoeba for Example Sentences. Output, per
-JLPT Level: `vocab/`, `kanji/`, `strokes/` and `grammar/`, plus `card-index.json`
+JLPT Level: `vocab/`, `kanji/`, `strokes/`, `grammar/` and `examples/`, plus `card-index.json`
 (which words, kanji and Grammar Points each Level holds, so pages can show progress without
 downloading every word).
 
@@ -40,6 +40,28 @@ downloading every word).
   Japanese sentences (`scripts/content/wordUse.ts`). JMdict's newspaper frequency only breaks ties.
 - `english-words.json` lists every English word used in a meaning. Small typos are forgiven, but an
   answer that is another real word ("mother" for 父) is wrong (`src/srs/answers.ts`).
+
+### Example Sentences for words and kanji
+
+One real Tatoeba sentence is shown under each word's and kanji's definition: in Lessons, on a
+kanji's own page, and after a Card is answered, never before, because it could give the answer away.
+Every JLPT Level has them (`exampleLevels` in `src/content/types.ts`).
+
+- `scripts/content/wordExamples.ts` picks them. It prefers a sentence that suits the Level (the
+  Grammar limits below), by a native speaker, whose translation uses the word's first meaning;
+  failing that, the easiest there is. A kanji's sentence shows it in a common word with its main
+  reading. A word with no real sentence shows none. Never write or edit one.
+- Output is `public/content/examples/<vocab|kanji>/<level>.json`, separate from the word and kanji
+  files and loaded only when a definition is shown. If it can't be loaded, studying goes on without it.
+- The build can't tell every meaning or reading, so **a person reads every pick**. After a rebuild,
+  `content/build-report.md` lists the picks that are new.
+- Fix a bad one in `content/overrides/example-sentences.json`. Under `vocab` (by JMdict ID) or
+  `kanji`, `use` is the Tatoeba ID to show, or `"none"`, and `skip` lists IDs not to use there. Add
+  `word`, as the sentence writes it, when the build can't find the word itself, and a `note` saying
+  why. The top-level `skip` rules a sentence out everywhere. `readings` corrects furigana by
+  sentence ID.
+
+To add a Level, add it to `exampleLevels`, run `npm run content`, and read every pick.
 
 ### Grammar
 

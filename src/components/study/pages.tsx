@@ -190,7 +190,7 @@ export function KanjiPage({ params }: { params: Promise<{ char: string }> }) {
 async function KanjiContent({ params }: { params: Promise<{ char: string }> }) {
   const page = await kanjiPage(parseChar((await params).char));
   if (!page) notFound();
-  const { kanji, strokes, words } = page;
+  const { kanji, example, strokes, words } = page;
   const lesson = { section: "kanji" as const, level: kanji.level, number: Math.floor(kanji.rank / itemsPerLesson("kanji")) + 1 };
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
@@ -205,7 +205,7 @@ async function KanjiContent({ params }: { params: Promise<{ char: string }> }) {
       </p>
       <div className="mt-6 grid gap-10 md:grid-cols-[1fr_20rem]">
         <div>
-          <KanjiDetails kanji={kanji} kanjiPages={kanjiWithPages} headingLevel={1} />
+          <KanjiDetails kanji={kanji} kanjiPages={kanjiWithPages} headingLevel={1} example={example} />
           <div className="mt-5">
             <CardStages
               cards={[

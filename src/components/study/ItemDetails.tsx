@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { toKatakana } from "wanakana";
 import { isKanji } from "@/content/japanese";
-import type { KanjiEntry, VocabWord } from "@/content/types";
+import type { KanjiEntry, VocabWord, WordExample } from "@/content/types";
 import { Furigana } from "./Furigana";
+import { ItemExample, ItemExampleView } from "./ItemExample";
 import { posLabel } from "./pos";
 
 /** A kanji's main reading as it's usually written: on'yomi in katakana. */
@@ -26,6 +27,7 @@ export function headlineMeanings(word: VocabWord, senses = 3): string[] {
   return [...new Set(word.senses.slice(0, senses).flatMap((s) => s.glosses.en?.slice(0, 1) ?? []))];
 }
 
+/** Everything about a word, its Example Sentence included, so never show it before the Learner answers. */
 export function VocabDetails({
   word,
   known,
@@ -67,6 +69,7 @@ export function VocabDetails({
           </li>
         ))}
       </ol>
+      <ItemExample section="vocab" level={word.level} itemKey={String(word.jmdictId)} known={known} />
       {kanji.length > 0 && (
         <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
           Kanji:
@@ -81,17 +84,23 @@ export function VocabDetails({
   );
 }
 
+/** Everything about a kanji, its Example Sentence included, so never show it before the Learner answers. */
 export function KanjiDetails({
   kanji,
+  known,
   kanjiPages,
   headingLevel = 2,
   pageLink = false,
+  example,
 }: {
   kanji: KanjiEntry;
+  known?: ReadonlySet<string>;
   kanjiPages?: ReadonlySet<string>;
   headingLevel?: 1 | 2 | 3;
   /** Link to the kanji's own page (stroke order and words). */
   pageLink?: boolean;
+  /** The Example Sentence, or null for none, when the page already has it. Otherwise it is loaded in the browser. */
+  example?: WordExample | null;
 }) {
   const H = `h${headingLevel}` as "h1" | "h2" | "h3";
   return (
@@ -147,6 +156,11 @@ export function KanjiDetails({
           </>
         )}
       </dl>
+      {example === undefined ? (
+        <ItemExample section="kanji" level={kanji.level} itemKey={kanji.literal} known={known} />
+      ) : (
+        example && <ItemExampleView example={example} known={known} />
+      )}
       {pageLink && kanjiPages?.has(kanji.literal) && (
         <p className="mt-4 text-sm">
           <Link href={`/kanji/${kanji.literal}`} className="font-medium text-accent hover:underline">

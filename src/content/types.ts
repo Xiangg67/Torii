@@ -131,6 +131,15 @@ export interface ExampleSentence {
   native: boolean;
 }
 
+/** The JLPT Levels whose words and kanji have reviewed Example Sentences. */
+export const exampleLevels: readonly JlptLevel[] = ["N5", "N4", "N3", "N2", "N1"];
+
+/** An Example Sentence for a word or kanji: `answer` is the word it shows. */
+export type WordExample = Pick<ExampleSentence, "id" | "before" | "answer" | "after" | "en" | "enId" | "author" | "enAuthor">;
+
+/** public/content/examples/<vocab|kanji>/<level>.json, by JMdict ID or kanji. Those without a sentence are left out. */
+export type WordExamples = Record<string, WordExample>;
+
 export interface GrammarPoint {
   /** "grammar:<slug>": also its single Card's ID. */
   id: string;

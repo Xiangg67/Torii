@@ -14,7 +14,7 @@ const w = (id: number, word: string, reading: string, otherForms: string[] = [],
   otherForms,
   otherReadings,
 });
-const count = (words: UsedWord[], ...sentences: string[]) => Object.fromEntries(countWordUse(words, sentences, tokenize));
+const count = (words: UsedWord[], ...sentences: string[]) => Object.fromEntries(countWordUse(words, sentences.map(tokenize)));
 
 describe("counting word use", () => {
   it("counts conjugated words under their dictionary form", () => {

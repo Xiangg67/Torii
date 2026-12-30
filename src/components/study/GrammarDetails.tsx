@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ExampleSentence, GrammarPoint } from "@/content/types";
+import type { GrammarPoint, WordExample } from "@/content/types";
 import { Furigana } from "./Furigana";
 import { ReportProblem } from "./ReportProblem";
 
@@ -20,7 +20,7 @@ export function DraftBadge() {
 }
 
 /**
- * An Example Sentence. The Grammar Point is highlighted, or shown as a blank
+ * An Example Sentence. The Grammar Point, word or kanji it shows is highlighted, or shown as a blank
  * (`blank`), or filled with what the Learner chose (`filled`).
  */
 export function ExampleLine({
@@ -29,7 +29,7 @@ export function ExampleLine({
   blank,
   filled,
 }: {
-  example: ExampleSentence;
+  example: Pick<WordExample, "before" | "answer" | "after">;
   known?: ReadonlySet<string>;
   blank?: boolean;
   filled?: { text: string; correct: boolean };
@@ -54,7 +54,7 @@ export function ExampleLine({
 }
 
 /** Credit Tatoeba asks for (CC BY 2.0 FR): each sentence links to its page and names its contributors. */
-export function ExampleCredit({ example }: { example: ExampleSentence }) {
+export function ExampleCredit({ example }: { example: Pick<WordExample, "id" | "author" | "enAuthor"> }) {
   const by = example.author ? ` by ${example.author}` : "";
   const enBy = example.enAuthor ? `, translation by ${example.enAuthor}` : "";
   return (

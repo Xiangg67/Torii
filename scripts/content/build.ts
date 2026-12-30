@@ -14,18 +14,18 @@ import { findMissingCardIds, kanjiCardId, parseIdList, vocabCardId } from "../..
 import { alignFurigana } from "../../src/content/furigana";
 import { englishWordsIn } from "../../src/content/englishWords";
 import { hasKanji, isKanji } from "../../src/content/japanese";
-import type { CardId, CardIndex, ContentManifest, JlptLevel, KanjiEntry, StrokeOrder, VocabWord } from "../../src/content/types";
-import { jlptLevels } from "../../src/content/types";
+import type { CardId, CardIndex, ContentManifest, JlptLevel, KanjiEntry, StrokeOrder, VocabWord, WordExamples } from "../../src/content/types";
+import { exampleLevels, jlptLevels } from "../../src/content/types";
 import { parseCsv } from "./csv";
 import { commonWordPairs, frequencyScore, parseJmdict, type JmdictEntry } from "./jmdict";
-import { buildGrammar, type KanjiByLevel } from "./grammar";
+import { buildGrammar, loadCandidates, type KanjiByLevel } from "./grammar";
 import { buildKanaDecks } from "./kana";
 import { parseKanjidic } from "./kanjidic";
 import { baseReadings, chooseMainReading } from "./mainReading";
 import { readKanjiVg, readKradzip } from "./kanjiExtras";
 import { loadTokenizer } from "./grammarEngine";
+import { exampleBuilder, levelExamples } from "./wordExamples";
 import { countWordUse } from "./wordUse";
-import { loadBz2Text, parseSentences } from "./tatoeba";
 import { loadBinarySource, loadSource, root, sha256, sources } from "./sources";
 
 const outDir = path.join(root, "public/content");
@@ -189,10 +189,9 @@ async function main() {
   const kanaDecks = buildKanaDecks();
 
   // Vocab
-  const tokenize = await loadTokenizer();
-  const sentences = [...parseSentences(await loadBz2Text(sources.tatoeba.jpn)).values()].map((s) => s.text);
+  const corpus = await loadCandidates(await loadTokenizer(), hashes);
   const vocab = buildVocab(csv, jmdict, readingsOf, (words) =>
-    countWordUse(words.map((w) => ({ ...w, id: w.jmdictId })), sentences, tokenize),
+    countWordUse(words.map((w) => ({ ...w, id: w.jmdictId })), corpus.sentences),
   );
 
   // Kanji
@@ -240,7 +239,22 @@ async function main() {
   // Grammar
   const kanjiByLevel = {} as KanjiByLevel;
   for (const level of jlptLevels) kanjiByLevel[level] = new Set(kanji.filter((k) => k.level === level).map((k) => k.literal));
-  const grammar = await buildGrammar(kanjiByLevel, hashes, (line) => note("Grammar", line));
+  const grammar = buildGrammar(kanjiByLevel, corpus, (line) => note("Grammar", line));
+
+  // Example Sentences for words and kanji
+  const pickExample = exampleBuilder({
+    vocab,
+    commonWords,
+    candidates: corpus.candidates,
+    kanjiByLevel,
+    readingsOf,
+    overrides: JSON.parse(await readFile(path.join(root, "content/overrides/example-sentences.json"), "utf8")),
+    levels: exampleLevels,
+  });
+  const examples = exampleLevels.flatMap((level) => [
+    { section: "vocab", level, ...levelExamples(vocab.filter((w) => w.level === level), (w) => String(w.jmdictId), pickExample.vocab) },
+    { section: "kanji", level, ...levelExamples(kanji.filter((k) => k.level === level), (k) => k.literal, pickExample.kanji) },
+  ]);
 
   // Card IDs (ADR 0007)
   const built: CardId[] = [
@@ -307,6 +321,16 @@ async function main() {
     counts.grammar[level] = g.length;
     index.grammar[level] = g.map((p) => p.slug);
     if (g.length) await writeFile(path.join(outDir, "grammar", `${level.toLowerCase()}.json`), lines(g));
+  }
+  for (const { section, level, examples: picks, summary } of examples) {
+    const file = path.join(outDir, "examples", section, `${level.toLowerCase()}.json`);
+    const before: WordExamples = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
+    const changed = Object.keys(picks).filter((key) => before[key]?.id !== picks[key].id);
+    note("Example Sentences", `${level} ${section}: ${summary}`);
+    // Every pick is read by a person, so a new one (after --refresh, say) needs the same.
+    if (changed.length) note("Example Sentences", `${level} ${section}: **read these ${changed.length} new picks**: ${changed.join(", ")}`);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, `{\n${Object.entries(picks).map(([key, e]) => `${JSON.stringify(key)}:${JSON.stringify(e)}`).join(",\n")}\n}\n`);
   }
   await writeFile(path.join(outDir, "card-index.json"), JSON.stringify(index) + "\n");
   const glosses = [...vocab.flatMap((w) => w.senses.flatMap((s) => s.glosses.en ?? [])), ...kanji.flatMap((k) => k.meanings.en ?? [])];

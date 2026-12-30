@@ -216,5 +216,5 @@ function ItemView({
 }) {
   if (isVocab(item)) return <VocabDetails word={item} known={known} kanjiPages={kanjiPages} />;
   if (isGrammar(item)) return <GrammarDetails point={item} known={known} examples={examples} pageLink />;
-  return <KanjiDetails kanji={item} kanjiPages={kanjiPages} pageLink />;
+  return <KanjiDetails kanji={item} known={known} kanjiPages={kanjiPages} pageLink />;
 }

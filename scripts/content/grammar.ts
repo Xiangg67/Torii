@@ -8,8 +8,8 @@ import type { GrammarSource } from "../../content/grammar/source";
 import { grammarCardId } from "../../src/content/cardIds";
 import { isKanji } from "../../src/content/japanese";
 import { jlptLevels, type ExampleSentence, type GrammarPoint, type JlptLevel } from "../../src/content/types";
-import { loadTokenizer, pickExamples, sentenceFinder, type Candidate } from "./grammarEngine";
-import { levelLimits, MAX_LENGTH, MIN_LENGTH, suitsLevel } from "./grammarLevels";
+import { pickExamples, sentenceFinder, type Candidate, type Tok, type Tokenize } from "./grammarEngine";
+import { levelLimits, suitsLevel } from "./grammarLevels";
 import { sha256, sources } from "./sources";
 import { loadBz2Text, nativeSpeakers, parseLinks, parseSentences } from "./tatoeba";
 
@@ -20,8 +20,15 @@ export type KanjiByLevel = Record<JlptLevel, ReadonlySet<string>>;
 
 const titleKanji = (list: GrammarSource[]) => list.flatMap((g) => [...g.title].filter(isKanji));
 
-/** Every Tatoeba sentence short enough for some JLPT Level, with an English translation, split into words. */
-export async function loadCandidates(hashes: Record<string, string> = {}): Promise<{ candidates: Candidate[]; total: number }> {
+export interface Corpus {
+  /** Every Japanese sentence, split into words. */
+  sentences: Tok[][];
+  /** Those with an English translation. */
+  candidates: Candidate[];
+}
+
+/** Tatoeba, read and split into words once for the whole build. */
+export async function loadCandidates(tokenize: Tokenize, hashes: Record<string, string> = {}): Promise<Corpus> {
   const text = async (s: (typeof sources.tatoeba)[keyof typeof sources.tatoeba]) => {
     const t = await loadBz2Text(s);
     hashes[s.file] = sha256(t);
@@ -32,19 +39,18 @@ export async function loadCandidates(hashes: Record<string, string> = {}): Promi
   const links = parseLinks(await text(sources.tatoeba.links));
   const natives = nativeSpeakers(await text(sources.tatoeba.userLanguages), "jpn");
 
-  const tokenize = await loadTokenizer();
+  const sentences: Tok[][] = [];
   const candidates: Candidate[] = [];
   for (const s of jpn.values()) {
-    const chars = [...s.text];
-    if (chars.length > MAX_LENGTH || chars.length < MIN_LENGTH) continue;
-    if (!jlptLevels.some((l) => !levelLimits[l].forbidden.test(s.text))) continue;
+    const toks = tokenize(s.text);
+    sentences.push(toks);
     const translations = (links.get(s.id) ?? []).map((id) => eng.get(id)).filter((e) => e !== undefined);
     if (!translations.length) continue;
     // The plainest translation: shortest, then oldest.
     const en = translations.sort((a, b) => a.text.length - b.text.length || a.id - b.id)[0];
-    candidates.push({ id: s.id, text: s.text, author: s.author, native: natives.has(s.author), toks: tokenize(s.text), en });
+    candidates.push({ id: s.id, text: s.text, author: s.author, native: natives.has(s.author), toks, en });
   }
-  return { candidates, total: jpn.size };
+  return { sentences, candidates };
 }
 
 /** The sentences one JLPT Level's Grammar Points choose from. */
@@ -61,20 +67,15 @@ export function examplesFor(level: JlptLevel, g: GrammarSource, candidates: Cand
   return pickExamples(g, candidates, new Set([...taught, ...titleKanji([g])]), { count: EXAMPLES_PER_POINT, idealLength, longEnglish, harderKanji });
 }
 
-export async function buildGrammar(
-  kanji: KanjiByLevel,
-  hashes: Record<string, string>,
-  note: (line: string) => void,
-): Promise<GrammarPoint[]> {
-  const all = await loadCandidates(hashes);
+export function buildGrammar(kanji: KanjiByLevel, corpus: Corpus, note: (line: string) => void): GrammarPoint[] {
   const points: GrammarPoint[] = [];
   const empty: string[] = [];
   for (const level of jlptLevels) {
     const list = grammarSources[level];
-    const { taught, candidates } = levelCandidates(level, list, all.candidates, kanji);
+    const { taught, candidates } = levelCandidates(level, list, corpus.candidates, kanji);
     const { maxLength, kanji: from, harderKanji } = levelLimits[level];
     const range = from.length > 1 ? `${from[0]}–${from[from.length - 1]}` : from[0];
-    note(`${level}: ${candidates.length} of ${all.total} Tatoeba sentences are at most ${maxLength} characters and use ${range} kanji${harderKanji ? ` (and at most ${harderKanji} harder)` : ""}`);
+    note(`${level}: ${candidates.length} of ${corpus.sentences.length} Tatoeba sentences are at most ${maxLength} characters and use ${range} kanji${harderKanji ? ` (and at most ${harderKanji} harder)` : ""}`);
     const find = sentenceFinder(candidates);
     list.forEach((g, rank) => {
       const examples = examplesFor(level, g, find(g), taught);

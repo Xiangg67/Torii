@@ -25,6 +25,8 @@ export interface Tok {
   reading: string;
   /** Conjugated form, e.g. 連用形. */
   form: string;
+  /** The reading was corrected by hand for this sentence, so no general correction applies. */
+  fixed?: boolean;
 }
 
 export type Tokenize = (text: string) => Tok[];
@@ -164,14 +166,14 @@ export function withReadings(toks: Tok[], fixes: Record<string, string> = {}): T
   const context = contextReadings(toks);
   return toks.map((t, i) => {
     const reading = fixes[t.s] ?? context[i] ?? readingFixes[t.s];
-    return reading ? { ...t, reading } : t;
+    return reading ? { ...t, reading, ...(fixes[t.s] ? { fixed: true } : {}) } : t;
   });
 }
 
 /** One word as furigana segments: kana around the kanji is split off, e.g. 飲ん/のん → [飲|の][ん]. */
 export function tokenSegments(t: Tok): FuriganaSegment[] {
   if (![...t.s].some(isKanji) || !t.reading) return [{ text: t.s }];
-  const reading = t.s === "後" && t.d1 === "非自立" ? "あと" : (readingFixes[t.s] ?? t.reading);
+  const reading = t.s === "後" && t.d1 === "非自立" ? "あと" : ((t.fixed ? undefined : readingFixes[t.s]) ?? t.reading);
   const text = [...t.s];
   const read = [...reading];
   let head = 0;
@@ -313,7 +315,7 @@ export function choicesFor(point: PointSource, answer: Tok[], sentence: Tok[] = 
 }
 
 /** Topics a beginners' course has no need to drill. Tatoeba has a few. */
-const unsuitable =
+export const unsuitable =
   /\b(sex\w*|masturbat\w*|porn\w*|naked|nude|penis|vagina|breasts?|orgasm\w*|condoms?|fuck\w*|shit\w*|bitch\w*|bastard|kill(s|ed|ing)?|murder\w*|suicide|rape\w*|drugs?|cocaine|nazis?|gay|lesbian|whores?|slut)\b/i;
 
 /** How many different kanji in a sentence aren't in a set. */
